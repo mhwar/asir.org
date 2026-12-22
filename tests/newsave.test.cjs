@@ -4,7 +4,7 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8787';
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
 (async () => {
   const b = await chromium.launch(), errs = [];
-  const open = async (path = '/#/admin/content', base = BASE) => { const c = await b.newContext({ viewport: { width: 1440, height: 900 } }), p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message)); await p.goto(base + path); await p.waitForFunction(() => typeof CT != 'undefined' && document.body.classList.contains('routed')); await p.waitForTimeout(500); return p; };
+  const open = async (path = '/#/admin/content?tab=studio', base = BASE) => { const c = await b.newContext({ viewport: { width: 1440, height: 900 } }), p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message)); await p.goto(base + path); await p.waitForFunction(() => typeof CT != 'undefined' && document.body.classList.contains('routed')); await p.waitForTimeout(500); return p; };
   const server = async (p) => p.evaluate(async () => { const s = (await (await fetch('/api/state')).json()).data.asirContent; return s ? JSON.parse(s.value) : null; });
   const toast = (p) => p.evaluate(() => { const t = document.getElementById('toast'); return t.classList.contains('on') ? t.textContent : ''; });
   const write = async (p, title, o = {}) => { await p.click('#csNew'); await p.click('[data-csn=news]'); await p.fill('#csF input[name=t]', title); await p.fill('#csF textarea[name=lead]', o.lead || 'ملخص الاختبار'); if (o.when && await p.locator('#csF input[name=when]').isVisible()) await p.fill('#csF input[name=when]', o.when); };
@@ -71,7 +71,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   ok(!(await (await open('/')).evaluate(() => !!document.querySelector('#annbar'))), '6 يختفي عند الإخفاء');
 
   // 7) استئناف ما كُتب بعد إغلاق النافذة
-  await G.evaluate(() => { ADM.content = 'studio'; renderAdmin(); }); await write(G, 'خبر لم يكتمل'); await G.reload().catch(() => {}); await G.waitForTimeout(900); await G.evaluate(() => { ADM.content = 'studio'; go('admin/content'); }); await G.waitForTimeout(500);
+  await G.evaluate(() => { ADM.content = 'studio'; renderAdmin(); }); await write(G, 'خبر لم يكتمل'); await G.reload().catch(() => {}); await G.waitForTimeout(900); await G.evaluate(() => { ADM.content = 'studio'; go('admin/content?tab=studio'); }); await G.waitForTimeout(500);
   await G.click('#csRes'); ok(await G.inputValue('#csF input[name=t]') == 'خبر لم يكتمل', '7 استئناف المسودة من الجهاز');
   await G.screenshot({ path: 'tests/out/news_editor.png', fullPage: true });
   ok(!errs.length, 'بلا أخطاء في الصفحة ' + JSON.stringify(errs.slice(0, 3)));
