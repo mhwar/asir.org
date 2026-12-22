@@ -289,6 +289,17 @@ async function api(req, env, url, site = env) {
     return json(await msg.submitMessage(env, req, body), 201);
   }
 
+  // صفحة التحديث العامة: نموذج واحد مباشر، بالحماية نفسها، ولا يُعتمد شيء منه قبل تحقق الفريق من المرسل
+  const pu = path.match(/^\/api\/public\/update\/([\w-]{1,40})$/);
+  if (pu && m === 'GET') return json({ page: await rq.pageCols(env) });
+  if (pu && m === 'POST') {
+    const origin = req.headers.get('Origin');
+    if (origin && origin !== url.origin) fail(403, 'bad_origin', 'مصدر الطلب غير مسموح');
+    const body = (await readJson(req)) || {};
+    await ts.verify(env, req, body.ts);
+    return json(await rq.submitPublic(env, req, pu[1], body), 201);
+  }
+
   // Association update link (no account: the link itself is the credential)
   const um = path.match(/^\/api\/u\/([A-Za-z0-9_-]{20,64})$/);
   if (um && m === 'POST') {
@@ -480,7 +491,7 @@ async function api(req, env, url, site = env) {
   if (lm && m === 'POST') { requirePerm(user, 'updates', 'write'); await rq.revokeLink(env, req, user, idFrom(lm[1])); return json({ ok: true }); }
   if (path === '/api/update-requests' && m === 'GET') { requirePerm(user, 'updates'); return json({ data: await rq.listRequests(env, url.searchParams) }); }
   const rm = path.match(/^\/api\/update-requests\/(\d+)(\/review)?$/);
-  if (rm && m === 'GET' && !rm[2]) { requirePerm(user, 'updates'); return json({ data: await rq.getRequest(env, idFrom(rm[1])) }); }
+  if (rm && m === 'GET' && !rm[2]) { requirePerm(user, 'updates'); return json({ data: await rq.getRequest(env, idFrom(rm[1]), can(user, 'updates', 'write')) }); }
   if (rm && m === 'POST' && rm[2]) { requirePerm(user, 'updates', 'write'); return json(await rq.reviewRequest(env, req, user, idFrom(rm[1]), await readJson(req))); }
   if (path.startsWith('/api/files/') && m === 'GET') { requirePerm(user, 'updates'); return withHeaders(await rq.serveFile(env, decodeURIComponent(path.slice(11)))); }
 

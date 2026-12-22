@@ -11,7 +11,7 @@ export const FEATURES = {
   news:        { st: 'live', t: 'أخبار المجلس وفعالياته', mods: ['content'], pages: ['news', 'read'] },
   stories:     { st: 'live', t: 'قصص الأثر', pages: ['stories'] },
   library:     { st: 'live', t: 'المكتبة المعرفية', pages: ['library', 'knowledge'] },
-  contact:     { st: 'live', t: 'التواصل وطلبات التأسيس', mods: ['inbox'], pages: ['contact', 'found'] },
+  contact:     { st: 'live', t: 'التواصل وطلبات التأسيس', mods: ['inbox'], pages: ['contact', 'found', 'partner', 'update'] },
   council:     { st: 'live', t: 'المجلس وحوكمته', mods: ['board', 'docs', 'gaps'], pages: ['about', 'governance', 'board', 'brand'] },
   admin:       { st: 'live', t: 'الحسابات والإعدادات', mods: ['users', 'roles', 'settings', 'policy', 'audit'] },
   portal:      { st: 'lab', t: 'بوابة الجمعيات (دخول تجريبي)', pages: ['portal'] },

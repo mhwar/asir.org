@@ -22,9 +22,14 @@ export const PAGES = {
   '/brand': { r: 'brand', t: 'الهوية البصرية والشعار', d: 'شعار المجلس وألوان الهوية وقواعد الاستخدام، للتنزيل.' },
   '/privacy': { r: 'privacy', t: 'سياسة الخصوصية وحماية البيانات', d: 'كيف يجمع المجلس البيانات الشخصية ويحميها، وحقوق أصحاب البيانات.' },
   '/library': { r: 'library', t: 'المكتبة المعرفية: الأنظمة واللوائح والأدلة', d: 'الأنظمة واللوائح والقواعد والأدلة التي تحتاجها الجمعيات الأهلية، مصنّفة حسب الموضوع ومربوطة بمصادرها الرسمية.' },
+  '/update': { r: 'update', t: 'تحديث بيانات جمعية', d: 'حدّث بيانات جمعيتك المنشورة في دليل جمعيات عسير من صفحة واحدة، بلا حساب ولا كلمة مرور، وتُراجع قبل نشرها.' },
+  '/found': { r: 'found', t: 'المساعدة في تأسيس جمعية', d: 'أخبر المجلس عن فكرة جمعيتك في ثلاث خطوات قصيرة، ويرشدك الفريق إلى متطلبات التأسيس في منطقة عسير.' },
+  '/partner': { r: 'partner', t: 'شراكة أو دعم', d: 'للجهات المانحة والشركات والجهات الحكومية: اعرض شراكتك أو دعمك لجمعيات منطقة عسير.' },
+  '/contact': { r: 'contact', t: 'تواصل مع المجلس', d: 'بيانات التواصل مع مجلس الجمعيات الأهلية بمنطقة عسير، ونموذج الرسائل.' },
   '/accessibility': { r: 'accessibility', t: 'بيان إمكانية الوصول', d: 'التزام المجلس بإتاحة الموقع للجميع، وأدوات الإتاحة، وطريقة الإبلاغ عن مشكلة.' },
 };
 const ASSOC = /^\/association\/([\w-]{1,40})\/?$/;
+const UPD = /^\/update\/[\w-]{1,40}\/?$/;   // نموذج جمعية بعينها: عنوانه المعتمد /update
 const READ = /^\/read\/([\w-]{1,80})\/?$/;
 const isPublic = (env) => env.SITE_MODE === 'public';
 const origin = (env, url) => (env.SITE_URL || url.origin).replace(/\/$/, '');
@@ -36,6 +41,7 @@ export function matchPage(pathname, env) {
   const p = pathname === '/index.html' ? '/' : pathname.replace(/\/$/, '') || '/';
   if (PAGES[p] && env && pageOff(env, PAGES[p].r)) return null;
   if (PAGES[p]) return { page: PAGES[p], path: p };
+  if (UPD.test(pathname) && !(env && pageOff(env, 'update'))) return { page: PAGES['/update'], path: '/update' };
   const m = pathname.match(ASSOC);
   if (m) return { page: null, path: `/association/${m[1]}`, lic: decodeURIComponent(m[1]) };
   const rd = pathname.match(READ);

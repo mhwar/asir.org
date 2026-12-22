@@ -93,6 +93,9 @@ export const UFIELDS = {
   s2:        { l: 'التصنيف الفرعي الثاني', kind: 'note', v: txt(200) },
   exp:       { l: 'تاريخ انتهاء الترخيص', kind: 'assoc', col: 'license_expires_on', v: date },
   licFile:   { l: 'صورة الترخيص الساري', kind: 'doc', file: { max: 10, types: ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'] } },
+  // من صفحة التحديث العامة: نصّان للمراجع لا يُكتبان في السجل
+  fixNote:  { l: 'تصحيح في البيانات الرسمية', kind: 'note', v: txt(600), pubOnly: true },
+  wantLink: { l: 'رابط خاص لبقية البيانات', kind: 'note', v: (x) => (x ? 'مطلوب' : null), pubOnly: true },
   // corrections to official fields (locked in the portal; sent as «طلب تصحيح» with an optional document)
   n:         { l: 'اسم الجمعية الرسمي (تصحيح)', kind: 'assoc', col: 'name_ar', v: txt(200), fix: true },
   lic:       { l: 'رقم الترخيص (تصحيح)', kind: 'assoc', col: 'license_no', v: (x) => { x = String(x ?? '').trim(); if (!/^\d{1,20}$/.test(x)) fail(422, 'invalid', 'رقم الترخيص أرقام فقط'); return x; }, fix: true },
@@ -224,7 +227,7 @@ export async function portalPayload(env, link) {
   const cur = await currentValues(env, link.association_id, personal);
   if (cur.logo) cur.logo = `/u-logo/${link.association_id}`;
   const { results } = await env.DB.prepare(
-    "SELECT changes FROM update_requests WHERE association_id = ?1 AND status = 'pending'").bind(link.association_id).all();
+    "SELECT changes FROM update_requests WHERE association_id = ?1 AND status = 'pending' AND link_id IS NOT NULL").bind(link.association_id).all();
   const pending = [...new Set(results.flatMap((r) => Object.keys(JSON.parse(r.changes))))];
   const { results: govs } = await env.DB.prepare('SELECT name_ar AS n FROM governorates ORDER BY sort').all();
   // notes the association should fix: council notes (visible) + computed data-quality checks
@@ -310,7 +313,7 @@ export async function submitRequest(env, req, link) {
   const changes = {};
   for (const [k, raw] of Object.entries(data)) {
     const f = UFIELDS[k];
-    if (!f || f.file) continue;
+    if (!f || f.file || f.pubOnly) continue;
     if (f.personal && !personal) continue;
     if (f.page && !cur.page) continue;
     const nv = f.v(raw);
@@ -363,18 +366,56 @@ export async function submitRequest(env, req, link) {
   return { id: r.id, fields: Object.keys(changes), confirmed };
 }
 
+// ─── صفحة التحديث العامة /update: ممثل الجمعية يعدّل المنشور مباشرة دون انتظار رابط ───
+// المرسل لم يُتحقق من صفته: لا تُقبل إلا الحقول المنشورة أصلاً، ولا ملفات ولا بيانات أشخاص، ولا يُعتمد شيء قبل أن يؤكد الفريق صفته.
+const PUBLIC_FIELDS = ['short', 'about', 'vision', 'web', 'social', 'ben', 'progs', 'scope', 'scopeGovs', 'branches', 'nums', 'numsSrc', 'awards', 'guides', 'visit', 'fixNote', 'wantLink'];
+export async function submitPublic(env, req, lic, body) {
+  if (body && body.website) return { id: null, fields: [] }; // حقل فخ للروبوتات
+  const a = await env.DB.prepare('SELECT id FROM associations WHERE license_no = ?1 AND is_published = 1 AND closed_on IS NULL AND deleted_at IS NULL').bind(String(lic)).first();
+  if (!a) fail(404, 'not_found', 'الجمعية غير موجودة في الدليل');
+  const who = txt(120)(body.name), role = txt(80)(body.role);
+  if (!who || who.length < 2) fail(422, 'invalid', 'اكتب اسمك');
+  if (!role || role.length < 2) fail(422, 'invalid', 'اكتب صفتك في الجمعية');
+  const by = { email: email(body.email), phone: phone(body.phone) };
+  if (!by.email && !by.phone) fail(422, 'invalid', 'اكتب الجوال أو البريد للتحقق من صفتك');
+  if (body.agree !== true) fail(422, 'invalid', 'أكّد أنك مخوّل بتحديث بيانات الجمعية');
+  const cur = await currentValues(env, a.id, false), changes = {}, data = body.data && typeof body.data === 'object' ? body.data : {};
+  for (const k of PUBLIC_FIELDS) {
+    const f = UFIELDS[k];
+    if (!(k in data) || (f.page && !cur.page)) continue;
+    let nv;
+    try { nv = f.v(data[k]) ?? null; } catch (e) { if (e.status === 422) fail(422, 'invalid', `${f.l}: ${e.message}`, { field: k }); throw e; }
+    const ov = f.pubOnly ? null : cur[k] ?? null;
+    if (JSON.stringify(nv) !== JSON.stringify(f.json && ov && !ov.length ? null : ov)) changes[k] = { old: ov, new: nv };
+  }
+  if (changes.scopeGovs) await checkGovs(env, changes.scopeGovs.new);
+  if (changes.nums && changes.nums.new && !(changes.numsSrc ? changes.numsSrc.new : cur.numsSrc)) fail(422, 'invalid', 'اكتب مصدر الأرقام وفترتها', { field: 'numsSrc' });
+  if (!Object.keys(changes).length) fail(422, 'empty', 'لا توجد تعديلات جديدة');
+  const ip = req.headers.get('CF-Connecting-IP') || '';
+  const [mine, open] = await env.DB.batch([
+    env.DB.prepare("SELECT count(*) AS n FROM audit_log WHERE action = 'create' AND entity = 'update_requests' AND actor_email = 'public' AND ip = ?1 AND at > strftime('%Y-%m-%dT%H:%M:%SZ','now','-1 hour')").bind(ip),
+    env.DB.prepare("SELECT count(*) AS n FROM update_requests WHERE association_id = ?1 AND link_id IS NULL AND status = 'pending'").bind(a.id),
+  ]);
+  if (mine.results[0].n >= 5) fail(429, 'rate_limited', 'أرسلت عدة طلبات خلال وقت قصير، حاول بعد قليل');
+  if (open.results[0].n >= 5) fail(429, 'pending', 'لدى المجلس طلبات تحديث لهذه الجمعية قيد المراجعة. تواصل معنا إن كان لديك تعديل عاجل.');
+  const r = await env.DB.prepare('INSERT INTO update_requests (association_id, link_id, changes, files, submitter_name, submitter_role) VALUES (?1, NULL, ?2, ?3, ?4, ?5) RETURNING id')
+    .bind(a.id, JSON.stringify(changes), JSON.stringify({ _by: by }), who, role).first();
+  await audit(env, req, 'public', 'create', 'update_requests', r.id, null, { association_id: a.id, fields: Object.keys(changes) });
+  return { id: r.id, fields: Object.keys(changes) };
+}
+
 // ─── council side ────────────────────────────────────────
 export async function listRequests(env, params) {
   const st = params.get('status');
   const { results } = await env.DB.prepare(
-    `SELECT r.id, r.association_id, a.name_ar AS name, a.license_no AS lic, g.name_ar AS gov, r.status, r.changes, r.submitter_name, r.submitter_role,
+    `SELECT r.id, r.association_id, a.name_ar AS name, a.license_no AS lic, g.name_ar AS gov, r.status, (r.link_id IS NULL) AS direct, r.changes, r.submitter_name, r.submitter_role,
             r.created_at, r.reviewed_by, r.reviewed_at
        FROM update_requests r JOIN associations a ON a.id = r.association_id JOIN governorates g ON g.id = a.governorate_id
       ${st ? 'WHERE r.status = ?1' : ''} ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END, r.id DESC LIMIT 500`).bind(...(st ? [st] : [])).all();
   return results.map((r) => ({ ...r, fields: Object.keys(JSON.parse(r.changes)).map((k) => (UFIELDS[k] || { l: k }).l), changes: undefined }));
 }
 
-export async function getRequest(env, id) {
+export async function getRequest(env, id, withContact = false) {
   const r = await env.DB.prepare(
     `SELECT r.*, a.name_ar AS name, a.license_no AS lic, g.name_ar AS gov FROM update_requests r
        JOIN associations a ON a.id = r.association_id JOIN governorates g ON g.id = a.governorate_id WHERE r.id = ?1`).bind(id).first();
@@ -387,7 +428,8 @@ export async function getRequest(env, id) {
       old: isFile ? (c.old ? '/api/files/' + c.old : null) : c.old,
       new: isFile ? '/api/files/' + c.new : c.new };
   });
-  return { ...r, changes: undefined, files: undefined, items, applied: r.applied ? JSON.parse(r.applied) : null };
+  let by = null; try { by = (JSON.parse(r.files || '{}') || {})._by || null; } catch { by = null; }
+  return { ...r, changes: undefined, files: undefined, direct: !r.link_id, by: withContact ? by : null, items, applied: r.applied ? JSON.parse(r.applied) : null };
 }
 
 export async function reviewRequest(env, req, user, id, body) {
@@ -397,6 +439,8 @@ export async function reviewRequest(env, req, user, id, body) {
   const changes = JSON.parse(r.changes);
   const apply = body.decision === 'reject' ? [] : [...new Set(body.apply || [])].filter((k) => k in changes);
   const note = txt(600)(body.note);
+  const direct = !r.link_id, info = Object.keys(changes).filter((k) => UFIELDS[k] && UFIELDS[k].pubOnly);
+  if (direct && body.decision !== 'reject' && body.verified !== true) fail(409, 'unverified', 'تحقق أولاً من صفة المرسل في الجمعية، ثم اعتمد الطلب');
 
   const assocPatch = {}, profile = {}, contact = {};
   for (const k of apply) {
@@ -440,19 +484,19 @@ export async function reviewRequest(env, req, user, id, body) {
     await audit(env, req, user.email, 'update', 'association_contacts', r.association_id, null, { fields: cols, via_request: id });
   }
   // ما أرسلته الجمعية واعتمده الفريق مؤكد من مصدره، والتصنيف يؤكده المراجع
-  await stamp(env, r.association_id, { confirm: [...itemsOfReq(apply), ...(body.field_id ? ['cls'] : [])], by: user.email, src: 'رابط التحديث' });
-  const all = Object.keys(changes).length;
-  const status = !apply.length ? 'rejected' : apply.length === all ? 'approved' : 'partial';
+  await stamp(env, r.association_id, { confirm: [...itemsOfReq(apply), ...(body.field_id ? ['cls'] : [])], by: user.email, src: direct ? 'صفحة التحديث' : 'رابط التحديث' });
+  const all = Object.keys(changes).length - info.length;
+  const status = body.decision !== 'reject' && !all ? 'approved' : !apply.length ? 'rejected' : apply.filter((k) => !info.includes(k)).length === all ? 'approved' : 'partial';
   await env.DB.prepare(
     `UPDATE update_requests SET status = ?2, reviewed_by = ?3, reviewed_at = ${NOW}, review_note = ?4, applied = ?5 WHERE id = ?1 AND status = 'pending'`
   ).bind(id, status, user.email, note, JSON.stringify(apply)).run();
-  if (status !== 'rejected') // راجعت الجمعية بياناتها: ما عُبّئ من السجل الوطني صار مؤكداً
+  if (status !== 'rejected' && !direct) // راجعت الجمعية بياناتها: ما عُبّئ من السجل الوطني صار مؤكداً
     await env.DB.prepare(`UPDATE association_profiles SET ncnp_pending = NULL WHERE association_id = ?1`).bind(r.association_id).run();
   if (apply.length) // corrected fields close the council notes attached to them
     await env.DB.prepare(
       `UPDATE association_notes SET status = 'resolved', resolved_by = ?2, resolved_at = ${NOW} WHERE association_id = ?1 AND status = 'open' AND field IN (${apply.map((_, i) => `?${i + 3}`).join(',')})`
     ).bind(r.association_id, user.email, ...apply).run();
-  await audit(env, req, user.email, 'review', 'update_requests', id, null, { status, applied: apply, field_id: body.field_id || null });
+  await audit(env, req, user.email, 'review', 'update_requests', id, null, { status, applied: apply, field_id: body.field_id || null, ...(direct ? { sender_verified: body.verified === true } : {}) });
   return { status, applied: apply };
 }
 
