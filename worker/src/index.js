@@ -7,7 +7,7 @@ import { json, errorResponse, fail, readJson, withHeaders } from './http.js';
 import * as keys from './keys.js';
 import { requireUser, requirePerm, can, authMode, previewLogin, previewLogoutCookie } from './auth.js';
 import * as db from './db.js';
-import { readState, writeState } from './state.js';
+import { readState, writeState, bodyLimit } from './state.js';
 import * as rq from './requests.js';
 import * as pf from './profile.js';
 import * as dg from './diag.js';
@@ -23,6 +23,7 @@ import * as ts from './turnstile.js';
 import * as ncnp from './ncnp.js';
 import * as sj from './sijam.js';
 import * as mig from './migrate.js';
+import * as ed from './edition.js';
 
 const MARK = (name) => [`/*@${name}*/`, '/*@END*/'];
 
@@ -88,6 +89,7 @@ async function servePage(req, env, user, match) {
   const missing = match && match.lic && !pub.some((x) => String(x.lic) === match.lic);
   html = inject(html, 'PUB', bigJson(pub));
   html = inject(html, 'STATE', bigJson(await readState(env, user)));
+  html = inject(html, 'EDITION', safeJson(ed.clientEdition(env)));
   if (user) {
     html = inject(html, 'RAW', bigJson(raw));
     html = inject(html, 'SESSION', safeJson({
@@ -124,6 +126,7 @@ async function servePortal(req, env, token) {
   html = inject(html, 'PUB', bigJson(pub));
   html = inject(html, 'RAW', '[]');
   html = inject(html, 'STATE', bigJson(await readState(env, null)));
+  html = inject(html, 'EDITION', safeJson(ed.clientEdition(env)));
   html = inject(html, 'PORTAL', safeJson({ token, ...(await rq.portalPayload(env, link)) }));
   return withHeaders(new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'Set-Cookie': await rq.assetPassCookie(env) } }));
 }
@@ -278,6 +281,7 @@ async function api(req, env, url) {
     const origin = req.headers.get('Origin');
     if (origin && origin !== url.origin) fail(403, 'bad_origin', 'مصدر الطلب غير مسموح');
     const body = await readJson(req);
+    if (body && ed.kindOff(env, body.kind)) fail(404, 'not_available', 'هذه الخدمة غير متاحة حالياً');
     const v = await ts.verify(env, req, body && body.ts);
     if (v === 'unverified' && body) body.details = { ...(body.details && typeof body.details === 'object' ? body.details : {}), _ts: 'unverified' };
     return json(await msg.submitMessage(env, req, body), 201);
@@ -294,6 +298,7 @@ async function api(req, env, url) {
 
   // Assessment link (self or visiting expert): token + PIN cookie, no account
   const dm = path.match(/^\/api\/d\/([A-Za-z0-9_-]{20,64})(\/submit|\/files(?:\/(\d+))?)?$/);
+  if (dm && ed.offMods(env).has('diag')) fail(404, 'not_found', 'غير متاح');
   if (dm) {
     if (m !== 'GET') { const o = req.headers.get('Origin'); if (o && o !== url.origin) fail(403, 'bad_origin', 'مصدر الطلب غير مسموح'); }
     const r = await dg.resolve(env, req, dm[1]);
@@ -448,7 +453,7 @@ async function api(req, env, url) {
   }
   const sm = path.match(/^\/api\/state\/([A-Za-z0-9]+)$/);
   if (sm && m === 'PUT') {
-    const body = await readJson(req, 300 * 1024);
+    const body = await readJson(req, bodyLimit(sm[1]));
     const r = await writeState(env, user, sm[1], body);
     if (!r.unchanged) {
       const cap = (v) => (v && v.length > 100_000 ? v.slice(0, 100_000) : v);
@@ -523,7 +528,7 @@ export default {
       const km = url.pathname.match(/^\/k\/([A-Za-z0-9_-]{20,64})\/?$/);
       if (km) return await serveKey(req, env, url, km[1]);
       const dpm = url.pathname.match(/^\/d\/([A-Za-z0-9_-]{20,64})\/?$/);
-      if (dpm) return await serveDiag(req, env, dpm[1]);
+      if (dpm && !ed.offMods(env).has('diag')) return await serveDiag(req, env, dpm[1]);
       const dtm = url.pathname.match(/^\/d\/t\/(\d+)\/?$/);
       if (dtm) return await serveDiagTeam(req, env, Number(dtm[1]));
       const pm = url.pathname.match(/^\/u\/([A-Za-z0-9_-]{20,64})\/?$/);
@@ -538,7 +543,7 @@ export default {
       if (url.pathname === '/robots.txt') return seo.robots(env, url);
       if (url.pathname === '/sitemap.xml') return seo.sitemap(env, url, env.SITE_MODE === 'public' ? (await db.pagePayload(env)).pub : []);
 
-      const match = seo.matchPage(url.pathname);
+      const match = seo.matchPage(url.pathname, env);
       const isPage = !!match;
       if (env.SITE_MODE === 'public') {
         if (SITE_ASSET.test(url.pathname)) return await serveSiteAsset(req, env, url);

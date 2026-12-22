@@ -1120,8 +1120,8 @@ table.at select{padding:5px 8px;border-radius:9px;border:1px solid var(--line);f
 .tabs2 button.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .tabs2 button em{font-style:normal;margin-inline-start:6px;padding:1px 7px;border-radius:99px;background:#F04438;color:#fff;font-size:11px}
 .annprev{padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,var(--blue),var(--sky));color:#fff;font-size:13.5px;font-weight:600}
-.annbar{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding:10px 14px;border-radius:14px;background:rgba(127,255,255,.12);border:1px solid rgba(127,255,255,.35);color:#E6FBFF;font-size:13.5px;max-width:640px}
-.annbar b{color:#7FFFFF}
+.annbar{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding:10px 14px;border-radius:14px;background:var(--ice);border:1px solid var(--line);color:var(--hd);font-size:14px;font-weight:600;max-width:640px}.annbar .i{color:var(--blue)}
+.annbar a{color:var(--blue);font-weight:700;margin-inline-start:auto;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
 .mtx{width:100%;border-collapse:collapse;font-size:13px}
 .mtx th,.mtx td{padding:10px;border-bottom:1px solid #EEF2F8;text-align:center}
 .mtx th:first-child,.mtx td:first-child{text-align:start;color:var(--hd);font-weight:600}
@@ -2725,6 +2725,10 @@ html[data-theme=dark] .a6sjb,html[data-theme=dark] .a6g-s{background:rgba(155,11
 .cstog{flex-direction:row!important;align-items:flex-start;gap:10px!important;padding:12px;border:1px solid #E4E7EE;border-radius:12px;cursor:pointer}
 .cstog input{margin-top:3px;accent-color:var(--navy);width:16px;height:16px}.cstog b{display:block;color:var(--hd);font-size:13.5px}.cstog small{display:block}
 .cstog:has(input:checked){border-color:var(--navy);background:#F5F7FD}
+.csres{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:12px;border:1px solid #B9CBFF;border-radius:14px;background:#F1F5FF;color:var(--blue)}.csres span{flex:1;min-width:200px}.csres b{display:block;color:var(--hd);font-size:13.5px}.csres small{color:#6B7393;font-size:12px}
+.csmore{display:flex;flex-direction:column;gap:8px;margin-top:6px}.csmore details{border:1px solid #E4E7EE;border-radius:12px;background:#fff}.csmore summary{display:flex;align-items:center;gap:8px;padding:12px 14px;cursor:pointer;font-size:13.5px;list-style:none}.csmore summary::-webkit-details-marker{display:none}.csmore summary::before{content:"";width:7px;height:7px;border:solid #6B7393;border-width:0 0 1.8px 1.8px;transform:rotate(45deg);transition:transform .15s}.csmore details[open]>summary::before{transform:rotate(-45deg)}.csmore summary b{color:var(--hd)}.csmore summary em{font-style:normal;font-size:11.5px;color:#5B6380;background:#F1F3F7;border-radius:999px;padding:2px 9px}.csmore .aform{padding:4px 14px 16px}
+.csdm>summary{cursor:pointer;font-size:12.5px;color:#5B6380;margin-top:8px}.csdm[open]>summary{margin-bottom:8px}.csdm .cswd{margin-top:8px}#csAuto.bad{color:#B42318;font-weight:600}
+.annw{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}.annw h3{color:var(--hd);font-size:15.5px;margin:0}.annw .d{color:var(--mute);font-size:12.5px;margin:4px 0 14px}.annf{max-width:760px}.annft{display:flex;gap:8px;margin-top:16px}
 .csprev{position:sticky;top:132px;align-self:start}
 .csprev .stc,.csprev .nc{pointer-events:none}
 @media (max-width:1100px){.csgrid{grid-template-columns:1fr}.csprev{position:static;max-width:380px}}
@@ -4010,23 +4014,39 @@ html[data-theme=dark] .a11yt i{background:#30363D}
    على المنصة يحقن الخادم STATE (آخر نسخة لكل وحدة)، فتُكتب في التخزين المحلي قبل أن تقرأها الوحدات،
    وكل حفظ يُرسل إلى /api/state مع رقم الإصدار. في النسخة المحلية (STATE=null) يبقى الحفظ في المتصفح فقط. */
 const STATE=/*@STATE*/null/*@END*/;
+/* نسخة الإطلاق: يحقن الخادم ما هو مغلق (worker/src/edition.js). null = المختبر: كل شيء ظاهر كما كان */
+const EDITION=/*@EDITION*/null/*@END*/;
+const edOff=(k,v)=>!!(EDITION&&(EDITION[k]||[]).includes(v));
+if(EDITION)document.documentElement.dataset.ed=EDITION.ed;
 const SHARED={asirPro:1,asirRoadmap:1,asirFieldPol:1,asirPolicies:1,asirTerms:1,asirDocs:1,asirComms:1,asirCommMem:1,asirEvents:1,asirProjects:1,asirCamps:1,asirCtypes:1,asirTrouble:1,asirRpSnaps:1,asirContent:1,asirGaps:1,asirSegNotes:1,asirDec:1,asirDecX:1,asirAPart:1,asirPartners:1,asirBoard2:1,asirImpact:1,asirLaunchOff:1,asirPlan:1,asirSubc:1,asirLists:1,asirSijam:1};
-const SYNC={on:!!STATE,ver:{},pend:{},t:{},busy:{},err:0};
+/* wait: من ينتظر نتيجة الحفظ · merge: دمج التعارض لوحدة بعينها · saved: يُستدعى بعد كل حفظ مؤكد */
+const SYNC={on:!!STATE,ver:{},pend:{},t:{},busy:{},err:0,auth:0,tries:{},wait:{},merge:{},saved:{}};
 if(STATE){try{for(const k in SHARED){const o=STATE[k];if(o){localStorage.setItem(k,o.value);SYNC.ver[k]=o.version}else{const loc=localStorage.getItem(k);if(loc!=null){SYNC.ver[k]=0;setTimeout(()=>syncPut(k,loc),1500)}}}}catch(e){}}
 function SET(k,raw){try{localStorage.setItem(k,raw)}catch(e){}syncPut(k,raw)}
 function syncPut(k,raw){if(!SYNC.on||!SHARED[k])return;SYNC.pend[k]=raw;clearTimeout(SYNC.t[k]);SYNC.t[k]=setTimeout(()=>syncFlush(k),700);syncBadge()}
+function syncTell(k,r){const W=SYNC.wait[k]||[];SYNC.wait[k]=[];W.forEach(f=>{try{f(r)}catch(e){}})}
+/* نتيجة الحفظ الفعلية: {ok} بعد تأكيد قاعدة البيانات · {held} محفوظ مؤقتاً ويُعاد تلقائياً · {bad} رُفض نهائياً */
+function syncResult(k){return new Promise(res=>{if(!SYNC.on||!SHARED[k]||(SYNC.pend[k]==null&&!SYNC.busy[k])){res({ok:true});return}(SYNC.wait[k]=SYNC.wait[k]||[]).push(res);clearTimeout(SYNC.t[k]);SYNC.t[k]=setTimeout(()=>syncFlush(k),0)})}
+const syncAgain=k=>{SYNC.err++;clearTimeout(SYNC.t[k]);SYNC.t[k]=setTimeout(()=>syncFlush(k),Math.min(30000,3000*SYNC.err))};
 async function syncFlush(k){
- if(SYNC.busy[k]){SYNC.t[k]=setTimeout(()=>syncFlush(k),400);return}
- const raw=SYNC.pend[k];if(raw==null)return;SYNC.busy[k]=1;
+ if(SYNC.busy[k]){clearTimeout(SYNC.t[k]);SYNC.t[k]=setTimeout(()=>syncFlush(k),400);return}
+ const raw=SYNC.pend[k];if(raw==null){syncTell(k,{ok:true});return}SYNC.busy[k]=1;let out=null;
+ const say=(m,e)=>typeof toast=='function'&&toast(m,e);
  try{const r=await fetch('/api/state/'+k,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({value:raw,version:SYNC.ver[k]||0})});
-  const j=await r.json().catch(()=>({}));
-  if(r.ok){SYNC.ver[k]=j.version;if(SYNC.pend[k]===raw)delete SYNC.pend[k];SYNC.err=0}
-  else if(r.status==409){delete SYNC.pend[k];typeof toast=='function'&&toast('عدّل عضو آخر هذا القسم قبل قليل. حدّث الصفحة لرؤية آخر نسخة ثم أعد التعديل.',1)}
-  else if(r.status==401){delete SYNC.pend[k];typeof toast=='function'&&toast('انتهت الجلسة. أعد الدخول ثم احفظ مرة أخرى.',1)}
-  else{SYNC.err++;typeof toast=='function'&&toast((j.error&&j.error.message)||'تعذّر الحفظ في قاعدة البيانات',1);delete SYNC.pend[k]}
- }catch(e){SYNC.err++;SYNC.t[k]=setTimeout(()=>syncFlush(k),Math.min(30000,3000*SYNC.err))}
- finally{SYNC.busy[k]=0;syncBadge()}}
-function syncBadge(){const n=Object.keys(SYNC.pend).length,e=document.getElementById('syncSt');if(!e)return;e.dataset.st=n?(SYNC.err?'off':'save'):'ok';const b=e.querySelector('b');if(b)b.textContent=n?(SYNC.err?'غير متصل':'جارٍ الحفظ'):'محفوظ';e.title=n?(SYNC.err?'غير متصل — سيُعاد الحفظ تلقائياً':'جارٍ الحفظ…'):'كل التعديلات محفوظة في قاعدة البيانات'}
+  const j=await r.json().catch(()=>({})),msg=(j.error&&j.error.message)||'';
+  if(r.ok){SYNC.ver[k]=j.version;SYNC.tries[k]=0;SYNC.err=0;if(SYNC.auth){SYNC.auth=0;say('عادت الجلسة وحُفظت تعديلاتك')}if(SYNC.saved[k])SYNC.saved[k](raw);if(SYNC.pend[k]===raw){delete SYNC.pend[k];out={ok:true}}else SYNC.t[k]=setTimeout(()=>syncFlush(k),50)}
+  else if(r.status==409&&SYNC.merge[k]&&(SYNC.tries[k]=(SYNC.tries[k]||0)+1)<=4){
+   const g=await fetch('/api/state'),gj=await g.json().catch(()=>({})),cur=gj.data&&gj.data[k];if(!g.ok||!cur)throw new Error('merge');
+   const m=SYNC.merge[k](SYNC.pend[k],cur.value);SYNC.ver[k]=cur.version;SYNC.pend[k]=m;try{localStorage.setItem(k,m)}catch(e){}SYNC.t[k]=setTimeout(()=>syncFlush(k),50)}
+  else if(r.status==409){delete SYNC.pend[k];SYNC.tries[k]=0;out={bad:1,msg:'عدّل عضو آخر هذا القسم قبل قليل. حدّث الصفحة لرؤية آخر نسخة ثم أعد التعديل.'};say(out.msg,1)}
+  else if(r.status==401){/* لا يُفقد شيء: يبقى التعديل معلّقاً ويُرسل عند عودة الجلسة */if(!SYNC.auth)say('انتهت الجلسة. سجّل الدخول في نافذة أخرى ثم ارجع هنا، وسيُحفظ تعديلك تلقائياً.',1);SYNC.auth=1;syncAgain(k);out={held:1,msg:'انتهت الجلسة، وتعديلك محفوظ هنا حتى تعود.'}}
+  else if(r.status>=500||r.status==429){syncAgain(k);out={held:1,msg:'تعذّر الوصول إلى قاعدة البيانات. سنعيد المحاولة تلقائياً.'};if(SYNC.err==1)say(out.msg,1)}
+  else{SYNC.err=0;out={bad:1,msg:msg||'تعذّر الحفظ في قاعدة البيانات'};say(out.msg,1);delete SYNC.pend[k]}
+ }catch(e){syncAgain(k);out={held:1,msg:'لا يوجد اتصال. سيُحفظ التعديل تلقائياً عند عودته.'}}
+ finally{SYNC.busy[k]=0;syncBadge();if(out)syncTell(k,out)}}
+/* العودة إلى النافذة بعد تسجيل الدخول أو عودة الاتصال: أرسل المعلّق فوراً */
+['focus','online'].forEach(ev=>addEventListener(ev,()=>{if(SYNC.err||SYNC.auth)Object.keys(SYNC.pend).forEach(k=>{clearTimeout(SYNC.t[k]);SYNC.t[k]=setTimeout(()=>syncFlush(k),100)})}));
+function syncBadge(){const n=Object.keys(SYNC.pend).length,e=document.getElementById('syncSt');if(!e)return;e.dataset.st=n?(SYNC.err?'off':'save'):'ok';const b=e.querySelector('b');if(b)b.textContent=n?(SYNC.auth?'انتهت الجلسة':SYNC.err?'غير متصل':'جارٍ الحفظ'):'محفوظ';e.title=n?(SYNC.err?'غير متصل — سيُعاد الحفظ تلقائياً':'جارٍ الحفظ…'):'كل التعديلات محفوظة في قاعدة البيانات'}
 addEventListener('beforeunload',e=>{if(SYNC.on&&Object.keys(SYNC.pend).length){e.preventDefault();e.returnValue=''}});
 </script>
 <script>
@@ -4540,11 +4560,26 @@ const CT_ADD=[
  ag('x-ag-motqen','2025-07-16','يوليو 2025','متقن — برنامج باسمح لتنمية المجتمع','اتفاقية مع «متقن» لتنمية الجمعيات الشبابية','وقّع المجلس اتفاقية مع «متقن» برنامج باسمح لتنمية المجتمع، لتنمية الجمعيات الشبابية في المنطقة ومستفيديها من خلال محتوى المشروع.',{c:'اتفاقية',imgs:XI('motqen',4),url:XS('1945442518277247063')}),
  ag('x-ag-insightix','2025-01-07','يناير 2025','إنسايتكس','اتفاقية مع إنسايتكس لتقييم القدرات المؤسسية وبناء خطة المجلس','وقّع المجلس مع شركة إنسايتكس اتفاقية شراكة وتعاون لدراسة القدرات المؤسسية لجمعيات المنطقة وتقييمها، وبناء الخطة الاستراتيجية للمجلس.',{c:'اتفاقية شراكة'})];
 var CT_DEL=[];
-var CT=(()=>{let L=null;try{const o=JSON.parse(localStorage.getItem('asirContent')||'null');if(o&&Array.isArray(o.items)&&o.items.length){L=o.items;CT_DEL=o.del||[]}}catch(e){}L=L||ctSeed();
+/* قراءة المخزن: v1 (قبل ديسمبر 2026) تُكمَّل حقوله الفارغة من النسخة المرجعية كما كان؛ v2 ما حفظه الفريق هو الحقيقة —
+   فالصورة المحذوفة تبقى محذوفة — ولا يُضاف إليه إلا مرجع جديد لم تعرفه آخر نسخة محفوظة (seed) أو مراجعة أحدث لعنصر لم يحرره الفريق (ed). */
+const CT_SEED0=JSON.stringify(ctSeed()),ctCl=x=>JSON.parse(JSON.stringify(x));
+function ctRead(raw){let o=null;try{o=JSON.parse(raw||'null')}catch(e){}const v2=!!(o&&o.v>=2),del=(o&&o.del)||[];
+ let L=o&&Array.isArray(o.items)&&(o.items.length||v2)?ctCl(o.items):JSON.parse(CT_SEED0);
  L=L.filter(x=>!CT_RETIRE.includes(x.id));
- CT_ADD.forEach(d=>{const y=L.find(z=>z.id==d.id);if(!y)return;if((d.rev||0)>(y.rev||0)){/* مراجعة أحدث للمحتوى المرجعي (مثل تقرير ختامي): تُحدَّث حقول البيانات وتبقى حالة النشر والإبراز كما ضبطها الفريق */Object.keys(d).forEach(k=>{if(!['id','st','home','feat','type'].includes(k))y[k]=JSON.parse(JSON.stringify(d[k]))});return}['imgs','sp','ax','rel','pt','m','roles'].forEach(k=>{if(!(y[k]||[]).length&&(d[k]||[]).length)y[k]=JSON.parse(JSON.stringify(d[k]))});['lead','axT','party','when','place','kind'].forEach(k=>{if(!y[k]&&d[k])y[k]=d[k]});if(d.type!=y.type&&d.id.startsWith('x-'))y.type=d.type});
- const miss=CT_ADD.filter(x=>!L.some(y=>y.id==x.id)&&!CT_DEL.includes(x.id)).map(x=>JSON.parse(JSON.stringify(x)));
- L.unshift(...miss.filter(x=>x.type=='news'||x.type=='ann').sort((a,b)=>(b.when||'').localeCompare(a.when||'')));L.push(...miss.filter(x=>x.type=='event'||x.type=='agree'));try{t1Fix(L)}catch(e){}return L})();
+ CT_ADD.forEach(d=>{const y=L.find(z=>z.id==d.id);if(!y)return;
+  if((d.rev||0)>(y.rev||0)&&!y.ed){/* مراجعة أحدث للمحتوى المرجعي (مثل تقرير ختامي): تُحدَّث حقول البيانات وتبقى حالة النشر والإبراز كما ضبطها الفريق */Object.keys(d).forEach(k=>{if(!['id','st','home','feat','type'].includes(k))y[k]=ctCl(d[k])});return}
+  if(v2)return;
+  ['imgs','sp','ax','rel','pt','m','roles'].forEach(k=>{if(!(y[k]||[]).length&&(d[k]||[]).length)y[k]=ctCl(d[k])});['lead','axT','party','when','place','kind'].forEach(k=>{if(!y[k]&&d[k])y[k]=d[k]});if(d.type!=y.type&&d.id.startsWith('x-'))y.type=d.type});
+ const seen=v2?(o.seed||[]):[],miss=CT_ADD.filter(x=>!L.some(y=>y.id==x.id)&&!del.includes(x.id)&&!seen.includes(x.id)).map(ctCl);
+ L.unshift(...miss.filter(x=>x.type=='news'||x.type=='ann').sort((a,b)=>(b.when||'').localeCompare(a.when||'')));L.push(...miss.filter(x=>x.type=='event'||x.type=='agree'));try{t1Fix(L)}catch(e){}
+ return {items:L,del,bar:(o&&o.bar)||{on:false,text:''}}}
+const CT0=(()=>{let raw=null;try{raw=localStorage.getItem('asirContent')}catch(e){}return ctRead(raw)})();
+var CT=CT0.items,CT_BAR=CT0.bar;CT_DEL=CT0.del;
+/* شريط الإعلان أعلى الرئيسية: يُحفظ مع المحتوى فيراه الزائر، ويختفي وحده بعد تاريخ الانتهاء */
+const barLive=b=>!!(b&&b.on&&String(b.text||'').trim()&&(!b.until||b.until>=dayISO()));
+function barRender(){const h=$('.hero .in');if(!h)return;let b=$('#annbar');if(!barLive(CT_BAR)){b&&b.remove();return}
+ if(!b){b=document.createElement('div');b.id='annbar';b.className='annbar';h.insertBefore(b,h.firstChild)}
+ const u=/^(https?:\/\/|#\/)/.test(CT_BAR.url||'')?CT_BAR.url:'';b.innerHTML=`${I(P.mega,'width:18px;height:18px;flex:none')}<span>${esc(CT_BAR.text)}</span>${u?`<a href="${esc(u)}" ${u[0]=='#'?'':'target="_blank" rel="noopener"'}>التفاصيل ←</a>`:''}`}
 /*@adm*/var AGREES=[];/*@/adm*/
 var EVENTS=[];
 const ctKey=x=>x.id.replace(/^s-/,'');
@@ -4555,8 +4590,28 @@ function ctApply(){const pub=CT.filter(x=>x.st=='pub');
  EVENTS=pub.filter(x=>x.type=='event').slice().sort((a,b)=>(b.when||'').localeCompare(a.when||''));
  AGREES=pub.filter(x=>x.type=='agree').slice().sort((a,b)=>(b.when||'').localeCompare(a.when||''));
  STORIES.length=0;pub.filter(x=>x.type=='story').sort((a,b)=>(b.feat?1:0)-(a.feat?1:0)).forEach(x=>STORIES.push({k:ctKey(x),id:x.id,aid:x.aid,cat:x.c,ic:x.ic||'star',t:x.t,imgs:x.imgs||[],img:(x.imgs||[])[0]||'',y:x.dt,lead:x.lead,did:x.body,ch:x.ch,so:x.so,m:x.m||[],pt:x.pt||[],src:x.src,url:x.url,home:!!x.home,feat:!!x.feat}))}
-/*@adm*/function ctSave(msg){SET('asirContent',JSON.stringify({v:1,items:CT,del:CT_DEL}));ctApply();syncNews();renderStories();typeof renderEvents=='function'&&renderEvents();if(curPg=='read')renderRead(curPath.split('/')[1]);msg&&toast(msg)}/*@/adm*/
-ctApply();renderNews();
+/*@adm*/const ctRaw=()=>JSON.stringify({v:2,items:CT,del:CT_DEL,seed:CT_ADD.map(x=>x.id),bar:CT_BAR});
+let CT_BASE=ctCl(CT0);SYNC.saved.asirContent=raw=>{const o=JSON.parse(raw);CT_BASE={items:o.items,del:o.del||[],bar:o.bar}};
+const ctEq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+/* دمج ثلاثي عند تعارض حفظين: ما غيّره طرف واحد يُؤخذ منه، والحذف لا يغلب التعديل،
+   وإن غيّر الطرفان الحقل نفسه تبقى النسخة المحفوظة ويُحفظ نصي مسودة مستقلة فلا يضيع */
+function ctMerge(b,m,t){const by=L=>new Map(L.map(x=>[x.id,x])),B=by(b.items),M=by(m.items),T=by(t.items),out=new Map(),copies=[];
+ for(const [id,th] of T){const bs=B.get(id),mi=M.get(id);
+  if(!mi){if(!bs||!ctEq(th,bs))out.set(id,th);continue}
+  if(ctEq(mi,th)||(bs&&ctEq(mi,bs))){out.set(id,th);continue}if(bs&&ctEq(th,bs)){out.set(id,mi);continue}
+  const r=ctCl(th);let clash=false;new Set([...Object.keys(mi),...Object.keys(th)]).forEach(k=>{const x=bs?bs[k]:undefined;if(ctEq(mi[k],th[k])||ctEq(mi[k],x))return;if(ctEq(th[k],x)){if(mi[k]===undefined)delete r[k];else r[k]=ctCl(mi[k])}else clash=true});
+  out.set(id,r);if(clash)copies.push({...ctCl(mi),id:'c'+Date.now().toString(36)+copies.length,st:'draft',home:false,feat:false,t:mi.t+' (نسختي)'})}
+ for(const [id,mi] of M)if(!T.has(id)&&(!B.has(id)||!ctEq(mi,B.get(id))))out.set(id,mi);
+ const seq=L=>L.map(x=>x.id).filter(id=>B.has(id)&&M.has(id)&&T.has(id)),mv=!ctEq(seq(m.items),seq(b.items)),ord=(mv?m:t).items.map(x=>x.id),pos=new Map(ord.map((id,i)=>[id,i]));
+ const rest=[...out.keys()].filter(id=>!pos.has(id)),items=[...copies,...rest.map(id=>out.get(id)),...ord.filter(id=>out.has(id)).map(id=>out.get(id))];
+ return {items,del:[...new Set([...(m.del||[]),...(t.del||[])])].filter(id=>!out.has(id)),bar:ctEq(m.bar,b.bar)?t.bar:m.bar,copies:copies.length}}
+SYNC.merge.asirContent=(mine,theirs)=>{const m=JSON.parse(mine),r=ctMerge(CT_BASE,{items:m.items,del:m.del||[],bar:m.bar},ctRead(theirs));CT_BASE=ctCl(ctRead(theirs));CT=r.items;CT_DEL=r.del;CT_BAR=r.bar||CT_BAR;ctPaint();setTimeout(()=>toast(r.copies?'حفظ عضو آخر تعديلاً على العنصر نفسه. بقيت نسخته، وحُفظت نسختك مسودة باسم «(نسختي)».':'دُمج تعديلك مع تعديل عضو آخر'),600);return ctRaw()};
+function ctPaint(){ctApply();syncNews();renderStories();typeof renderEvents=='function'&&renderEvents();barRender();if(curPg=='read')renderRead(curPath.split('/')[1])}
+/* لا رسالة نجاح قبل تأكيد قاعدة البيانات. عند الرفض النهائي يعود المحتوى إلى آخر نسخة محفوظة */
+async function ctSave(msg){SET('asirContent',ctRaw());ctPaint();const r=await syncResult('asirContent');
+ if(r.ok)msg&&toast(msg);else if(r.held)toast(r.msg,1);else{CT=ctCl(CT_BASE.items);CT_DEL=[...CT_BASE.del];CT_BAR=ctCl(CT_BASE.bar);try{localStorage.setItem('asirContent',ctRaw())}catch(e){}ctPaint()}
+ return r}/*@/adm*/
+ctApply();renderNews();setTimeout(barRender,0);
 const ctParas=s=>String(s||'').split(/\n\s*\n|\n/).map(t=>t.trim()).filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join('');
 function ctShare(x,small){const u=encodeURIComponent(ctUrl(x)),t=encodeURIComponent(x.t);
  return `<div class="rdsb ${small?'sm':''}"><button type="button" data-copy="${esc(ctUrl(x))}">${I('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>','width:16px;height:16px')}<span>نسخ الرابط</span></button><a href="https://x.com/intent/post?text=${t}&url=${u}" target="_blank" rel="noopener">${I('<path d="M4 4l16 16M20 4 4 20"/>','width:15px;height:15px')}<span>X</span></a><a href="https://wa.me/?text=${t}%0A${u}" target="_blank" rel="noopener">${I('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>','width:16px;height:16px')}<span>واتساب</span></a><a href="https://www.linkedin.com/sharing/share-offsite/?url=${u}" target="_blank" rel="noopener">${I('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/>','width:15px;height:15px')}<span>لينكدإن</span></a>${navigator.share?`<button type="button" data-nshare="${esc(x.id)}">${I('<path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>','width:16px;height:16px')}<span>مشاركة</span></button>`:''}</div>`}
@@ -7514,42 +7569,52 @@ AM.content=el=>{if(ADM.content=='news')ADM.content='studio';const tab=ADM.conten
  if(tab=='studio'){CS.edit?csEditor(B,el):csList(B,el);return}
  if(tab=='kb'){B.classList.add('panel');kbAdmin(B,el);return}
  B.classList.add('panel');
- if(tab=='ann'){B.innerHTML=`<h3 style="color:var(--hd);font-size:15.5px">شريط الإعلان أعلى الصفحة الرئيسية</h3><p class="d" style="color:var(--mute);font-size:12.5px;margin:4px 0 14px">سطر قصير يظهر أعلى الصفحة الرئيسية، مثل فتح التسجيل في فعالية أو موعد مهم. للإعلانات المفصّلة أنشئ «إعلاناً» من تبويب الأخبار والتجارب.</p>
-  <div class="aform"><label class="full">نص الإعلان<input id="annT" value="${esc(ADM.ann.text)}"></label></div>
-  <div style="display:flex;align-items:center;gap:12px;margin:14px 0"><button class="tg ${ADM.ann.on?'on':''}" id="annOn" aria-label="تفعيل الإعلان"></button><span style="font-size:14px;color:var(--hd);font-weight:600">${ADM.ann.on?'الإعلان ظاهر في الموقع':'الإعلان غير ظاهر'}</span></div>
-  <div class="annprev">${esc(ADM.ann.text)}</div>`;
-  $('#annT').oninput=e=>{ADM.ann.text=e.target.value;B.querySelector('.annprev').textContent=e.target.value;syncAnn()};
-  $('#annOn').onclick=()=>{ADM.ann.on=!ADM.ann.on;syncAnn();alog(ADM.ann.on?'تفعيل إعلان الصفحة الرئيسية':'إيقاف الإعلان');AM.content(el)}}
+ if(tab=='ann'){const b={text:'',url:'',until:'',on:false,...CT_BAR},live=barLive(CT_BAR);
+  B.innerHTML=`<div class="annw"><div><h3>شريط الإعلان أعلى الصفحة الرئيسية</h3><p class="d">سطر واحد لموعد أو خبر عاجل. للإعلانات المفصّلة أنشئ «إعلاناً» من الأخبار والتجارب.</p></div><span class="pill2 ${live?'p-ok':'p-mute'}">${live?'ظاهر للزوار الآن':'غير ظاهر'}</span></div>
+  <form class="aform annf" id="annF" onsubmit="return false"><label class="full">نص الإعلان<input name="text" id="annT" maxlength="140" value="${esc(b.text)}" placeholder="مثال: التسجيل مفتوح في ملتقى جمعيات عسير"></label>
+  <label>رابط التفاصيل <small>اختياري</small><input name="url" dir="ltr" value="${esc(b.url)}" placeholder="https://"></label><label>يختفي بعد يوم <small>اختياري</small><input type="date" name="until" value="${esc(b.until)}"></label></form>
+  <div class="annft"><button class="jbtn pri" id="annOn">${live?'حفظ التعديل':'إظهار للزوار'}</button>${live?'<button class="jbtn" id="annOff">إخفاء من الموقع</button>':''}</div>`;
+  const go=async on=>{const f=new FormData($('#annF')),v={on,text:String(f.get('text')).trim(),url:String(f.get('url')).trim(),until:String(f.get('until'))};
+   if(on&&!v.text){toast('اكتب نص الإعلان أولاً',1);$('#annT').focus();return}if(v.url&&!/^(https?:\/\/|#\/)/.test(v.url)){toast('الرابط يبدأ بـ https://',1);return}if(on&&v.until&&v.until<dayISO()){toast('تاريخ الانتهاء مضى',1);return}
+   B.querySelectorAll('.annft button').forEach(x=>x.disabled=true);$('#annOn').textContent='جارٍ الحفظ…';CT_BAR=v;const r=await ctSave(on?'الإعلان ظاهر الآن للزوار':'أُخفي الإعلان');if(r.ok)alog(on?'إظهار شريط الإعلان: '+v.text:'إخفاء شريط الإعلان');if(ADM.mod=='content'&&ADM.content=='ann')AM.content(el)};
+  $('#annOn').onclick=()=>go(true);$('#annOff')&&($('#annOff').onclick=()=>go(false))}
  if(tab=='subs'){B.innerHTML=`<div class="twrap"><table class="at" style="min-width:640px"><thead><tr><th class="ns">الجمعية</th><th class="ns">عنوان الخبر</th><th class="ns">الوقت</th><th class="ns">الحالة</th><th class="ns"></th></tr></thead><tbody>${ADM.subs.map((s,i)=>`<tr><td><b>${esc(s.a.n)}</b><small>${s.a.gov}</small></td><td>${esc(s.t)}</td><td>${s.at} <span class="demo">تجريبي</span></td><td>${SP(s.st)}</td><td>${s.st=='بانتظار المراجعة'?`<button class="btn n" style="padding:6px 12px;font-size:12.5px" data-sp="${i}">مراجعة في المحرر</button> <button class="btn o" style="padding:6px 12px;font-size:12.5px" data-sr="${i}">رفض</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
   B.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{const s=ADM.subs[+b.dataset.sp];s.st='منشور';ADM.content='studio';CS.edit='new';CS.draft=csBlank('news',{c:'الجمعيات',t:s.t,body:`خبر من ${s.a.n}.`,aid:s.a.id,ic:'heart'});AM.content(el)});
-  B.querySelectorAll('[data-sr]').forEach(b=>b.onclick=()=>{ADM.subs[+b.dataset.sr].st='مرفوض';toast('رُفض الطلب وأُشعرت الجمعية');renderAdmin()})}
+  B.querySelectorAll('[data-sr]').forEach(b=>b.onclick=()=>{ADM.subs[+b.dataset.sr].st='مرفوض';toast('رُفض الطلب التجريبي');renderAdmin()})}
 };
 const CS_IC=['award','star','heart','people','target','eye','hand','building','mega','shield','coin','chat','pin','grid','book','leaf','chart','globe'];
 const CS_WHERE={agree:['المركز الإعلامي › الاتفاقيات والشراكات','الرئيسية: «من أعمال المجلس»'],event:['المركز الإعلامي › سجل الفعاليات','الرئيسية: «أحدث الفعاليات»'],news:['المركز الإعلامي','الرئيسية: «من أعمال المجلس»'],story:['صفحة تجارب مميزة','الرئيسية: «قصص أثر»'],ann:['المركز الإعلامي (تصنيف إعلانات)','الرئيسية: «من أعمال المجلس»']};
-function csBlank(type,o){const d=new Date();return Object.assign({id:'c'+Date.now().toString(36),type,st:'draft',home:false,feat:false,t:'',c:type=='story'?'':type=='ann'?'إعلانات':type=='event'?'لقاء':type=='agree'?'مذكرة تفاهم':'المجلس',party:'',ax:[],sp:[],rel:[],axT:'',kind:type=='event'?'لقاء':'',when:type=='event'?new Date().toISOString().slice(0,10):'',place:'',k:'',dt:type=='story'?String(d.getFullYear()):d.toLocaleDateString('ar-SA-u-nu-latn-ca-gregory',{day:'numeric',month:'long',year:'numeric'}),ic:type=='story'?'star':type=='ann'?'mega':'award',lead:'',body:'',imgs:[],aid:null,m:[],pt:[],ch:'',so:'',src:'',url:''},o||{})}
+function csBlank(type,o){const d=new Date();return Object.assign({id:'c'+Date.now().toString(36),type,st:'draft',home:false,feat:false,t:'',c:type=='story'?'':type=='ann'?'إعلانات':type=='event'?'لقاء':type=='agree'?'مذكرة تفاهم':'المجلس',party:'',ax:[],sp:[],rel:[],axT:'',kind:type=='event'?'لقاء':'',when:type=='story'?'':dayISO(),place:'',k:'',dt:type=='story'?String(d.getFullYear()):d.toLocaleDateString('ar-SA-u-nu-latn-ca-gregory',{day:'numeric',month:'long',year:'numeric'}),ic:type=='story'?'star':type=='ann'?'mega':'award',lead:'',body:'',imgs:[],aid:null,m:[],pt:[],ch:'',so:'',src:'',url:''},o||{})}
 function csThumb(x){return x.imgs&&x.imgs[0]?`<img src="${esc(x.imgs[0])}" alt="" loading="lazy" onerror="this.remove()">`:''}
 function csList(B,el){const CS=ADM.cs,q=CS.q.trim();
  const nodt=x=>x.type!='story'&&(!/^\d{4}-\d{2}-\d{2}$/.test(x.when||'')||/2020 – 2024|الدورة الأولى/.test(x.dt||'')),M=(x,f)=>f=='all'||(f=='draft'?x.st!='pub':f=='nodt'?nodt(x):x.type==f);
  const cnt=f=>CT.filter(x=>M(x,f)).length;
  const L=CT.map((x,i)=>[x,i]).filter(([x])=>M(x,CS.f)&&(!q||(x.t+' '+x.c+' '+(x.lead||'')).includes(q)));
- B.innerHTML=`<div class="cshead"><div class="csf">${[['all','الكل'],['news','الأخبار'],['event','الفعاليات'],['agree','الاتفاقيات'],['story','التجارب'],['ann','الإعلانات'],['draft','المسودات'],...(cnt('nodt')?[['nodt','بحاجة لتاريخ']]:[])].map(([k,t])=>`<button class="${CS.f==k?'on':''}" data-csf="${k}">${t}<em>${cnt(k)}</em></button>`).join('')}</div><span class="sp" style="flex:1"></span>
+ const dr=csDraftGet();
+ B.innerHTML=`${dr?`<div class="csres" role="status">${I(P.news,'width:18px;height:18px;flex:none')}<span><b>لديك ${CT_T[dr.d.type]} لم يُحفظ: «${esc(dr.d.t||'بدون عنوان')}»</b><small>${esc(new Date(dr.at).toLocaleString('ar-SA-u-nu-latn-ca-gregory',{dateStyle:'medium',timeStyle:'short'}))}</small></span><button class="jbtn pri" id="csRes">متابعة الكتابة</button><button class="jbtn" id="csIgn">تجاهل</button></div>`:''}<div class="cshead"><div class="csf">${[['all','الكل'],['news','الأخبار'],['event','الفعاليات'],['agree','الاتفاقيات'],['story','التجارب'],['ann','الإعلانات'],['draft','المسودات'],...(cnt('nodt')?[['nodt','بحاجة لتاريخ']]:[])].map(([k,t])=>`<button class="${CS.f==k?'on':''}" data-csf="${k}">${t}<em>${cnt(k)}</em></button>`).join('')}</div><span class="sp" style="flex:1"></span>
   <label class="csq">${I(P.search,'width:15px;height:15px')}<input id="csQ" placeholder="ابحث في العناوين" value="${esc(CS.q)}"></label>
   </div>
- ${CS.f=='nodt'?`<div class="demoNote" style="margin:0 0 12px">${I(P.info,'width:16px;height:16px;flex:none')}عناصر من الدورة الأولى أو بلا تاريخ دقيق. افتح أي عنصر واختر في «التاريخ»: يوم محدد، أو شهر وسنة، أو سنة فقط — يكفي ما تعرفونه، وما لم يُعرف يبقى ضمن «الدورة الأولى (2020 – 2024)».</div>`:''}<div class="cslist">${L.length?L.map(([x,i])=>`<div class="csr ${x.st!='pub'?'draft':''}"><span class="csth">${I(P[x.ic]||P.star,'width:20px;height:20px')}${csThumb(x)}</span>
+ ${CS.f=='nodt'?`<div class="demoNote" style="margin:0 0 12px">${I(P.info,'width:16px;height:16px;flex:none')}عناصر من الدورة الأولى أو بلا تاريخ دقيق. افتح أي عنصر واختر في «التاريخ»: يوم محدد، أو شهر وسنة، أو سنة فقط — يكفي ما تعرفونه، وما لم يُعرف يبقى ضمن «الدورة الأولى (2020 – 2024)».</div>`:''}<div class="cslist">${L.length?L.map(([x,i],n)=>`<div class="csr ${x.st!='pub'?'draft':''}"><span class="csth">${I(P[x.ic]||P.star,'width:20px;height:20px')}${csThumb(x)}</span>
   <button class="csm" data-cse="${i}"><b>${esc(x.t)||'بدون عنوان'}</b><small>${CT_T[x.type]}${x.c?' · '+esc(x.c):''}${x.dt?' · '+esc(x.dt):''}</small></button>
   <span class="cstags">${nodt(x)?'<span class="pill2 p-warn">بلا تاريخ دقيق</span>':''}${x.st!='pub'?'<span class="pill2 p-mute">مسودة</span>':'<span class="pill2 p-ok">منشور</span>'}${x.home?'<span class="pill2 p-info">في الرئيسية</span>':''}${x.feat?'<span class="pill2 p-warn">مميز</span>':''}</span>
-  <span class="csa"><button class="jic sm" data-csu="${i}" title="تقديم" ${i?'':'disabled'}>${I('<path d="M12 19V5M5 12l7-7 7 7"/>','width:15px;height:15px')}</button><button class="jic sm" data-csd="${i}" title="تأخير" ${i==CT.length-1?'disabled':''}>${I('<path d="M12 5v14M19 12l-7 7-7-7"/>','width:15px;height:15px')}</button><button class="jic sm" data-csh="${i}" title="${x.home?'إزالة من الرئيسية':'عرض في الرئيسية'}">${I(P.home,'width:15px;height:15px')}</button><a class="jic sm" href="#/read/${encodeURIComponent(x.id)}" target="_blank" title="فتح الصفحة المستقلة">${I('<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>','width:15px;height:15px')}</a><button class="jbtn" data-cse="${i}">تحرير</button></span></div>`).join(''):'<div class="empty">لا توجد عناصر مطابقة</div>'}</div>
- <p class="cshelp">${I(P.info,'width:14px;height:14px;flex:none')}الترتيب هنا هو ترتيب الظهور في الموقع، والعنصر «المميز» يتصدر قسمه. أول ثلاثة عناصر مفعّل لها «في الرئيسية» تظهر في الصفحة الرئيسية.</p>`;
+  <span class="csa"><button class="jic sm" data-csu="${i}" title="تقديم" ${n?'':'disabled'}>${I('<path d="M12 19V5M5 12l7-7 7 7"/>','width:15px;height:15px')}</button><button class="jic sm" data-csd="${i}" title="تأخير" ${n==L.length-1?'disabled':''}>${I('<path d="M12 5v14M19 12l-7 7-7-7"/>','width:15px;height:15px')}</button><button class="jic sm" data-csh="${i}" title="${x.home?'إزالة من الرئيسية':'عرض في الرئيسية'}">${I(P.home,'width:15px;height:15px')}</button><a class="jic sm" href="#/read/${encodeURIComponent(x.id)}" target="_blank" title="فتح الصفحة المستقلة">${I('<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>','width:15px;height:15px')}</a><button class="jbtn" data-cse="${i}">تحرير</button></span></div>`).join(''):'<div class="empty">لا توجد عناصر مطابقة</div>'}</div>
+ <p class="cshelp">${I(P.info,'width:14px;height:14px;flex:none')}الخبر الجديد يأخذ مكانه حسب تاريخه، والعنصر «المميز» يتصدر قسمه. في الرئيسية يظهر الأحدث مما فُعّل له «في الرئيسية»، ثم يُكمَّل بالأحدث.</p>`;
  B.querySelectorAll('[data-csf]').forEach(b=>b.onclick=()=>{ADM.cs.f=b.dataset.csf;csList(B,el)});
  $('#csQ').oninput=e=>{ADM.cs.q=e.target.value;clearTimeout(csList._t);csList._t=setTimeout(()=>{csList(B,el);const i=$('#csQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)},220)};
  const cn=$('#csNew');cn&&(cn.onclick=e=>{e.stopPropagation();const m=$('#csMenu');m.hidden=!m.hidden});
  document.addEventListener('click',()=>{const m=$('#csMenu');m&&(m.hidden=true)},{once:true});
  $$('#csMenu [data-csn]').forEach(b=>b.onclick=()=>{ADM.cs.edit='new';ADM.cs.draft=csBlank(b.dataset.csn);AM.content(el)});
  B.querySelectorAll('[data-cse]').forEach(b=>b.onclick=()=>{const x=CT[+b.dataset.cse];ADM.cs.edit=x.id;ADM.cs.draft=JSON.parse(JSON.stringify(x));AM.content(el)});
- const mv=(i,d)=>{const j=i+d;if(j<0||j>=CT.length)return;[CT[i],CT[j]]=[CT[j],CT[i]];ctSave();csList(B,el)};
+ const again=()=>{if(ADM.mod=='content'&&ADM.content=='studio'&&!ADM.cs.edit&&B.isConnected)csList(B,el)};
+ const mv=(i,d)=>{const at=L.findIndex(z=>z[1]==i)+d;if(at<0||at>=L.length)return;const j=L[at][1];[CT[i],CT[j]]=[CT[j],CT[i]];ctSave().then(again);csList(B,el)};
+ $('#csRes')&&($('#csRes').onclick=()=>{ADM.cs.edit=CT.some(x=>x.id==dr.d.id)?dr.d.id:'new';ADM.cs.draft=dr.d;AM.content(el)});
+ $('#csIgn')&&($('#csIgn').onclick=()=>{csDraftSet(null);csList(B,el)});
  B.querySelectorAll('[data-csu]').forEach(b=>b.onclick=()=>mv(+b.dataset.csu,-1));
  B.querySelectorAll('[data-csd]').forEach(b=>b.onclick=()=>mv(+b.dataset.csd,1));
- B.querySelectorAll('[data-csh]').forEach(b=>b.onclick=()=>{const x=CT[+b.dataset.csh];x.home=!x.home;ctSave(x.home?'سيظهر في الصفحة الرئيسية':'أزيل من الصفحة الرئيسية');alog((x.home?'عرض في الرئيسية: ':'إزالة من الرئيسية: ')+x.t);csList(B,el)})}
+ B.querySelectorAll('[data-csh]').forEach(b=>b.onclick=()=>{const x=CT[+b.dataset.csh];x.home=!x.home;x.ed=1;ctSave(x.home?'سيظهر في الصفحة الرئيسية':'أزيل من الصفحة الرئيسية').then(q=>{if(q.ok)alog((x.home?'عرض في الرئيسية: ':'إزالة من الرئيسية: ')+x.t);again()});csList(B,el)})}
+/* مسودة الكتابة: تُحفظ في هذا الجهاز مع كل حرف، وتُمسح بعد تأكيد الحفظ في قاعدة البيانات فقط */
+function csDraftGet(){try{const x=JSON.parse(localStorage.getItem('asirCtDraft')||'null');return x&&x.d&&x.d.id&&CT_T[x.d.type]?x:null}catch(e){return null}}
+function csDraftSet(d){try{d?localStorage.setItem('asirCtDraft',JSON.stringify({at:Date.now(),d})):localStorage.removeItem('asirCtDraft')}catch(e){}}
 async function csUpload(file,id){
  const bmp=await createImageBitmap(file),sc=Math.min(1,1800/bmp.width),cv=document.createElement('canvas');cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
  let blob=await new Promise(r=>cv.toBlob(r,'image/webp',.86));if(!blob||blob.type!='image/webp')blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.86));
@@ -7562,11 +7627,11 @@ async function csUpload(file,id){
 function dpGuess(d){if(d.dp)return d.dp;const w=d.when||'',t=String(d.dt||'');if(!w)return t?'free':'day';if(/–/.test(t)&&/\d{1,2}\s*[–-]/.test(t))return 'range';if(/^\D*\d{4}$/.test(t)&&!AR_M.some(m=>t.includes(m)))return 'year';if(AR_M.some(m=>t.includes(m))&&!/\d{1,2}\s/.test(t.replace(/\d{4}/,'')))return 'month';return /\d{4}-\d{2}-\d{2}/.test(w)?'day':'free'}
 function dateUI(d){const dp=dpGuess(d),w=(d.when||'').split('-'),y=w[0]||new Date().getFullYear(),mo=+(w[1]||1);
  const O=[['day','يوم محدد'],['range','فترة (من – إلى)'],['month','شهر وسنة'],['year','سنة فقط'],['free','نص حر']];
- return `<fieldset class="csdate full"><legend>التاريخ</legend><div class="csdp">${O.map(([k,t])=>`<label class="${dp==k?'on':''}"><input type="radio" name="dp" value="${k}" ${dp==k?'checked':''}>${t}</label>`).join('')}</div>
+ return `<fieldset class="csdate full"><legend>التاريخ</legend>
  <div class="csdin" data-dp="${dp}"><label class="d-day d-range">${dp=='range'?'من':'اليوم'}<input type="date" name="when" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(d.when||'')?d.when:'')}"></label><label class="d-range">إلى<input type="date" name="when2" value="${esc(d.when2||'')}"></label>
  <label class="d-month">الشهر<select name="dmo">${AR_M.map((m,i)=>`<option value="${i+1}" ${mo==i+1?'selected':''}>${m}</option>`).join('')}</select></label><label class="d-month d-year">السنة<input type="number" name="dyr" min="1990" max="2100" value="${esc(y)}"></label>
- <label class="d-free full">نص التاريخ<input name="dt" value="${esc(d.dt||'')}" placeholder="مثال: 2020 – 2024، الدورة الأولى"></label>
- <label class="d-day d-range"><span class="cswd"><input type="checkbox" name="dwd" ${(d.dwd??/^(الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|السبت)\s/.test(d.dt||''))?'checked':''}> إظهار اسم اليوم</span></label></div>
+ <label class="d-free full">نص التاريخ<input name="dt" value="${esc(d.dt||'')}" placeholder="مثال: 2020 – 2024، الدورة الأولى"></label></div>
+ <details class="csdm" ${dp=='day'?'':'open'}><summary>فترة، أو شهر، أو سنة فقط</summary><div class="csdp">${O.map(([k,t])=>`<label class="${dp==k?'on':''}"><input type="radio" name="dp" value="${k}" ${dp==k?'checked':''}>${t}</label>`).join('')}</div><label class="d-day d-range"><span class="cswd"><input type="checkbox" name="dwd" ${(d.dwd??/^(الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|السبت)\s/.test(d.dt||''))?'checked':''}> إظهار اسم اليوم</span></label></details>
  <p class="cshint">يظهر هكذا: <b id="csDtPrev">${esc(d.dt||'—')}</b> · للفترات القديمة يكفي الشهر والسنة أو السنة فقط.</p></fieldset>`}
 function dateRead(f,d){const dp=String(f.get('dp')),DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];d.dp=dp;d.dwd=f.has('dwd');
  const fmt=(iso,wd)=>{const[y,m,dd]=iso.split('-').map(Number);return (wd?DAYS[new Date(y,m-1,dd).getDay()]+' ':'')+dd+' '+AR_M[m-1]+' '+y};
@@ -7577,41 +7642,48 @@ function dateRead(f,d){const dp=String(f.get('dp')),DAYS=['الأحد','الاث
  else if(dp=='year'&&/^\d{4}$/.test(yr)){d.when=yr+'-01-01';d.when2='';d.dt=yr}
  else if(dp=='free'){d.dt=String(f.get('dt')||'').trim()}
  const p=document.getElementById('csDtPrev');if(p)p.textContent=d.dt||'—';const c=document.querySelector('.csdin');if(c)c.dataset.dp=dp;document.querySelectorAll('.csdp label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked))}
-function csEditor(B,el){const CS=ADM.cs,d=CS.draft,isS=d.type=='story',isNew=CS.edit=='new';
- const cats=[...new Set(CT.filter(x=>x.type==d.type).map(x=>x.c).filter(Boolean))];
- const an=d.aid?(assoc.find(a=>a.id==d.aid)||{}).n||'':'';
- B.innerHTML=`<div class="csed"><div class="cseh"><button class="jic sm" id="csBack" title="العودة للقائمة">${I(P.chev,'width:16px;height:16px')}</button><div><b>${isNew?'إنشاء '+CT_T[d.type]:'تحرير '+CT_T[d.type]}</b><small>يظهر في: ${CS_WHERE[d.type][0]}${d.home?' · '+CS_WHERE[d.type][1]:''}</small></div><span style="flex:1"></span>
-  ${!isNew?`<button class="jbtn" id="csDel" style="color:#B42318">حذف</button>`:''}<a class="jbtn" href="#/read/${encodeURIComponent(d.id)}" target="_blank" id="csPrev" ${isNew?'hidden':''}>معاينة الصفحة</a><button class="jbtn" id="csDraft">حفظ كمسودة</button><button class="jbtn pri" id="csPub">${d.st=='pub'&&!isNew?'حفظ التعديلات':'نشر'}</button></div>
+/* المحرر: الأساسي ظاهر، وكل ما عداه تحت «تفاصيل إضافية» بمجموعات مطوية يظهر عدد المعبأ منها */
+function csEditor(B,el){const CS=ADM.cs,d=CS.draft,T=d.type,isS=T=='story',isNew=CS.edit=='new';CS.open=CS.open||{};
+ const cats=[...new Set(CT.filter(x=>x.type==T).map(x=>x.c).filter(Boolean))],an=d.aid?(assoc.find(a=>a.id==d.aid)||{}).n||'':'',opt='<small>اختياري</small>';
+ const fAn=`<label class="full">الجمعية المرتبطة ${opt}<input name="an" list="csAs" value="${esc(an)}" placeholder="اكتب اسم الجمعية فيظهر شعارها ورابط صفحتها"><datalist id="csAs">${assoc.map(a=>`<option value="${esc(a.n)}">`).join('')}</datalist></label>`;
+ const fSeg=`<div class="full csseg">${Object.entries(CT_T).map(([k,n])=>`<label><input type="radio" name="type" value="${k}" ${T==k?'checked':''}><span>${n}</span></label>`).join('')}</div>`;
+ const fCat=`<label>التصنيف<input name="c" list="csCats" value="${esc(d.c)}" placeholder="${isS?'الصحة، الأسرة، التمكين…':'المجلس، الجمعيات…'}"><datalist id="csCats">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>`;
+ const fPt=`<label class="full">${isS?'الشركاء والداعمون':'الشركاء'} <small>افصل بينهم بفاصلة</small><input name="pt" value="${esc((d.pt||[]).join('، '))}"></label>`;
+ const fImg=`<div class="full"><span class="csl">الصور <small>الأولى غلاف البطاقة والصفحة</small></span><div class="csimgs" id="csImgs">${(d.imgs||[]).map((u,i)=>`<div class="csim"><img src="${esc(u)}" alt=""><span>${i?'':'<em>الغلاف</em>'}${i?`<button type="button" data-ic="${i}" title="جعلها الغلاف" aria-label="جعل الصورة ${i+1} غلافاً">${I(P.star,'width:13px;height:13px')}</button>`:''}<button type="button" data-ix="${i}" title="حذف" aria-label="حذف الصورة ${i+1}">${I(P.x,'width:13px;height:13px')}</button></span></div>`).join('')}<label class="csadd">${I('<path d="M12 5v14M5 12h14"/>','width:20px;height:20px')}<span>${(d.imgs||[]).length?'إضافة صورة':'رفع صورة'}</span><input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden id="csFile"></label></div></div>`;
+ const G=[
+  ['cat','التصنيف والبطاقة',(isS?[]:[d.k,d.aid]).concat(d.feat?1:'').filter(Boolean).length,`${isNew?'':fSeg}${!isS?`<label>وسم البطاقة ${opt}<input name="k" value="${esc(d.k)}" placeholder="ورشة عمل، ملتقى…"></label>`:''}${isS?'':fAn}
+   <div class="full"><span class="csl">الأيقونة <small>تظهر حين لا توجد صورة</small></span><div class="csics">${CS_IC.map(k=>`<label title="${k}"><input type="radio" name="ic" value="${k}" ${d.ic==k?'checked':''}><span>${I(P[k],'width:18px;height:18px')}</span></label>`).join('')}</div></div>
+   <label class="full cstog"><input type="checkbox" name="feat" ${d.feat?'checked':''}><span><b>عنصر مميز</b><small>يتصدر قسمه في الموقع</small></span></label>`],
+  ...(isS?[]:[['prog','البرنامج والمشاركون',[T=='event'&&d.map,T=='event'&&(d.pt||[]).length,(d.ax||[]).length,(d.sp||[]).length,(d.roles||[]).length,(d.goals||[]).length,(d.msgs||[]).length].filter(Boolean).length,`${T=='event'?`<label class="full">رابط الموقع على الخريطة ${opt}<input name="map" value="${esc(d.map||'')}" placeholder="https://maps.google.com/…" dir="ltr"></label>${fPt}`:''}
+   <div class="full csx"><span class="csl">المحاور أو مجالات التعاون <small>سطر لكل محور</small></span><input name="axT" value="${esc(d.axT||'')}" aria-label="عنوان قسم المحاور" placeholder="عنوان القسم، مثل: محاور الملتقى"><textarea name="ax" rows="3" aria-label="المحاور" placeholder="محور في كل سطر">${esc((d.ax||[]).join('\n'))}</textarea></div>
+   <label class="full">المتحدثون والضيوف <small>سطر لكل شخص: الاسم | الصفة | الموضوع | رابط الصورة (اختياري)</small><textarea name="sp" rows="3" placeholder="د. فلان | عميد شؤون الطلاب | عنوان الكلمة">${esc((d.sp||[]).map(x=>[x.n,x.r||'',x.t||'',x.img||''].join(' | ').replace(/( \| )+$/,'')).join('\n'))}</textarea></label>
+   <label class="full">الرعاة والجهات المشاركة <small>سطر لكل دور: الدور: جهة، جهة. تُعرض الشعارات تلقائياً إن كانت مسجّلة</small><textarea name="roles" rows="3" placeholder="شريك استراتيجي: هيئة تطوير منطقة عسير">${esc((d.roles||[]).map(r=>r.r+': '+r.o.join('، ')).join('\n'))}</textarea></label>
+   <label class="full">الأهداف <small>سطر لكل هدف</small><textarea name="goals" rows="2">${esc((d.goals||[]).join('\n'))}</textarea></label>
+   <label class="full">أبرز الرسائل والمخرجات <small>سطر لكل رسالة: العنوان | النص</small><textarea name="msgs" rows="2" placeholder="تكامل المعرفة | تبادل الخبرات يختصر الطريق">${esc((d.msgs||[]).map(x=>x.join(' | ')).join('\n'))}</textarea></label>`]]),
+  ['link',isS?'الشركاء والمصدر':'الروابط والمصدر',(isS?[(d.pt||[]).length]:[(d.links||[]).length,(d.rel||[]).length]).concat([d.src,d.url]).filter(Boolean).length,`${isS?fPt:`<label class="full">روابط إضافية <small>سطر لكل رابط: النص | الرابط</small><textarea name="links" rows="2" placeholder="صفحة التسجيل | https://…">${esc((d.links||[]).map(x=>x.join(' | ')).join('\n'))}</textarea></label>
+   <label class="full">محتوى مرتبط <small>اختر عناوين، وافصل بينها بـ «؛»</small><input name="rel" list="csRel" value="${esc((d.rel||[]).map(i=>(ctFind(i)||{}).t).filter(Boolean).join('؛ '))}"><datalist id="csRel">${CT.filter(z=>z.id!=d.id).map(z=>`<option value="${esc(z.t)}">`).join('')}</datalist></label>`}
+   <label>المصدر<input name="src" value="${esc(d.src)}" placeholder="منصة سجام، تقرير المجلس…"></label><label>رابط المصدر<input name="url" value="${esc(d.url)}" dir="ltr" placeholder="https://"></label>`]];
+ B.innerHTML=`<div class="csed"><div class="cseh"><button class="jic sm" id="csBack" title="العودة للقائمة" aria-label="العودة للقائمة">${I(P.chev,'width:16px;height:16px')}</button><div><b>${isNew?'إنشاء '+CT_T[T]:'تحرير '+CT_T[T]}</b><small id="csAuto" role="status">${d.st=='pub'&&!isNew?'منشور':'لم يُنشر بعد'} · يُحفظ ما تكتبه تلقائياً في هذا الجهاز</small></div><span style="flex:1"></span>
+  ${!isNew?`<button class="jbtn" id="csDel" style="color:#B42318">حذف</button>`:''}<a class="jbtn" href="#/read/${encodeURIComponent(d.id)}" target="_blank" id="csPrev" ${isNew||d.st!='pub'?'hidden':''}>فتح الصفحة</a><button class="jbtn" id="csDraft">${d.st=='pub'&&!isNew?'إلغاء النشر':'حفظ كمسودة'}</button><button class="jbtn pri" id="csPub">${d.st=='pub'&&!isNew?'حفظ التعديلات':'نشر'}</button></div>
  <div class="csgrid"><form class="aform csform" id="csF" onsubmit="return false">
-  <div class="full csseg">${Object.entries(CT_T).map(([k,t])=>`<label><input type="radio" name="type" value="${k}" ${d.type==k?'checked':''}><span>${t}</span></label>`).join('')}</div>
+  ${isNew?fSeg:''}
   <label class="full">العنوان<input name="t" value="${esc(d.t)}" maxlength="140" placeholder="${isS?'مثال: «شفاء»: أجهزة طبية لـ210 أسر أيتام':'عنوان واضح ومختصر'}"></label>
-  ${d.type!='agree'&&d.type!='event'?`<label>التصنيف<input name="c" list="csCats" value="${esc(d.c)}" placeholder="${isS?'الصحة، الأسرة، التمكين…':'المجلس، الجمعيات، فعاليات'}"><datalist id="csCats">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>`:''}
-  ${isS?`<label>السنة<input name="dt" value="${esc(d.dt)}"></label>`:dateUI(d)}
-  ${d.type=='event'?`<label>الوقت <small>اختياري</small><input name="tm" value="${esc(d.tm||'')}" placeholder="9:00 ص – 1:00 م"></label><label>نوع الفعالية<select name="kind">${EVK.map(k=>`<option ${d.kind==k?'selected':''}>${k}</option>`).join('')}</select></label><label class="full">المكان <small>اختياري</small><input name="place" value="${esc(d.place||'')}" placeholder="أبها، مقر المجلس…"></label><label>رابط الموقع على الخريطة <small>اختياري</small><input name="map" value="${esc(d.map||'')}" placeholder="https://maps.google.com/…" dir="ltr"></label><label>رابط التسجيل <small>اختياري</small><input name="reg" value="${esc(d.reg||'')}" placeholder="https://…" dir="ltr"></label>
-  <label class="full">الشركاء <small>افصل بينهم بفاصلة</small><input name="pt" value="${esc((d.pt||[]).join('، '))}"></label>`:''}
-  ${!isS?`<label>وسم البطاقة <small>اختياري</small><input name="k" value="${esc(d.k)}" placeholder="ورشة عمل، ملتقى…"></label>`:''}
-  <div class="full"><span class="csl">الأيقونة <small>تظهر حين لا توجد صورة</small></span><div class="csics">${CS_IC.map(k=>`<label title="${k}"><input type="radio" name="ic" value="${k}" ${d.ic==k?'checked':''}><span>${I(P[k],'width:18px;height:18px')}</span></label>`).join('')}</div></div>
-  <label class="full">الجمعية المرتبطة <small>اختياري — تظهر بشعارها ورابط صفحتها</small><input name="an" list="csAs" value="${esc(an)}" placeholder="اكتب اسم الجمعية"><datalist id="csAs">${assoc.map(a=>`<option value="${esc(a.n)}">`).join('')}</datalist></label>
-  <label class="full">${isS?'الافتتاحية: الحاجة أو القصة في سطرين':'ملخص قصير'} <small>يظهر في البطاقة</small><textarea name="lead" rows="2" maxlength="320">${esc(d.lead)}</textarea></label>
-  <label class="full">${isS?'ما الذي قامت به الجمعية':'نص الخبر'} <small>سطر فارغ = فقرة جديدة</small><textarea name="body" rows="7">${esc(d.body)}</textarea></label>
-  ${d.type=='agree'?`<label class="full">الطرف الآخر في الاتفاقية<input name="party" list="csPt" value="${esc(d.party||'')}" placeholder="اسم الجهة"><datalist id="csPt">${PARTNERS.map(p=>`<option value="${esc(p.n)}">`).join('')}</datalist></label><label>نوع الاتفاقية<select name="c">${['مذكرة تفاهم','اتفاقية شراكة','اتفاقية شراكة استراتيجية','اتفاقية','عقد'].map(k=>`<option ${d.c==k?'selected':''}>${k}</option>`).join('')}</select></label><span></span>`:''}
-  ${!isS?`<div class="full csx"><span class="csl">المحاور أو مجالات التعاون <small>سطر لكل محور — تظهر قائمة مرقّمة في الصفحة</small></span><input name="axT" value="${esc(d.axT||'')}" placeholder="عنوان القسم، مثل: محاور الملتقى"><textarea name="ax" rows="3" placeholder="محور في كل سطر">${esc((d.ax||[]).join('\n'))}</textarea></div>
-  <label class="full">المتحدثون والضيوف <small>سطر لكل شخص: الاسم | الصفة | الموضوع | رابط الصورة (اختياري)</small><textarea name="sp" rows="3" placeholder="د. فلان | عميد شؤون الطلاب | عنوان الكلمة">${esc((d.sp||[]).map(x=>[x.n,x.r||'',x.t||'',x.img||''].join(' | ').replace(/( \| )+$/,'')).join('\n'))}</textarea></label>
-  <label class="full">الرعاة والشركاء والجهات المشاركة <small>سطر لكل دور: الدور: جهة، جهة — مثل «الرعاة: مؤسسة …، مؤسسة …» أو «الجهات المشاركة: …». تُعرض الشعارات تلقائياً إن كانت في سجل الجهات</small><textarea name="roles" rows="4" placeholder="شريك استراتيجي: هيئة تطوير منطقة عسير
-الجهات المشاركة: أمانة منطقة عسير، وزارة التعليم">${esc((d.roles||[]).map(r=>r.r+': '+r.o.join('، ')).join('\n'))}</textarea></label>${!isS?`<label class="full">الأهداف <small>اختياري · سطر لكل هدف</small><textarea name="goals" rows="2">${esc((d.goals||[]).join('\n'))}</textarea></label>
-  <label class="full">أبرز الرسائل والمخرجات <small>اختياري · سطر لكل رسالة: العنوان | النص</small><textarea name="msgs" rows="2" placeholder="تكامل المعرفة | تبادل الخبرات يختصر الطريق">${esc((d.msgs||[]).map(x=>x.join(' | ')).join('\n'))}</textarea></label>
-  <label class="full">روابط إضافية <small>اختياري · سطر لكل رابط: النص | الرابط</small><textarea name="links" rows="2" placeholder="مجتمع الملتقى على محور | https://mhwar.com/c/…">${esc((d.links||[]).map(x=>x.join(' | ')).join('\n'))}</textarea></label>`:''}
-  <label class="full">محتوى مرتبط <small>اختر عناوين أخبار أو فعاليات أو اتفاقيات، وافصل بينها بـ «؛»</small><input name="rel" list="csRel" value="${esc((d.rel||[]).map(i=>(ctFind(i)||{}).t).filter(Boolean).join('؛ '))}"><datalist id="csRel">${CT.filter(z=>z.id!=d.id).map(z=>`<option value="${esc(z.t)}">`).join('')}</datalist></label>`:''}
+  ${isS?`${fCat}<label>السنة<input name="dt" value="${esc(d.dt)}"></label>${fAn}`:dateUI(d)}
+  ${T=='event'?`<label>نوع الفعالية<select name="kind">${EVK.map(k=>`<option ${d.kind==k?'selected':''}>${k}</option>`).join('')}</select></label><label>الوقت ${opt}<input name="tm" value="${esc(d.tm||'')}" placeholder="9:00 ص – 1:00 م"></label><label>المكان ${opt}<input name="place" value="${esc(d.place||'')}" placeholder="أبها، مقر المجلس…"></label><label>رابط التسجيل ${opt}<input name="reg" value="${esc(d.reg||'')}" placeholder="https://…" dir="ltr"></label>`:''}
+  ${T=='agree'?`<label>الطرف الآخر<input name="party" list="csPt" value="${esc(d.party||'')}" placeholder="اسم الجهة"><datalist id="csPt">${PARTNERS.map(p=>`<option value="${esc(p.n)}">`).join('')}</datalist></label><label>نوع الاتفاقية<select name="c">${['مذكرة تفاهم','اتفاقية شراكة','اتفاقية شراكة استراتيجية','اتفاقية','عقد'].map(k=>`<option ${d.c==k?'selected':''}>${k}</option>`).join('')}</select></label>`:''}
+  ${T=='news'?fCat:''}
+  ${fImg}
+  <label class="full">${isS?'الافتتاحية: الحاجة أو القصة في سطرين':'ملخص في سطر أو سطرين'} <small>يظهر في البطاقة</small><textarea name="lead" rows="2" maxlength="320">${esc(d.lead)}</textarea></label>
+  <label class="full">${isS?'ما الذي قامت به الجمعية':T=='event'?'عن الفعالية':T=='agree'?'عن الاتفاقية':T=='ann'?'نص الإعلان':'نص الخبر'} <small>سطر فارغ = فقرة جديدة</small><textarea name="body" rows="7">${esc(d.body)}</textarea></label>
   ${isS?`<label>التحدي<textarea name="ch" rows="2">${esc(d.ch)}</textarea></label><label>الحل<textarea name="so" rows="2">${esc(d.so)}</textarea></label>
-  <div class="full"><span class="csl">أرقام الأثر</span><div class="csm2" id="csM">${(d.m||[]).map(([v,l],i)=>`<div><input data-mv="${i}" value="${esc(v)}" placeholder="210" inputmode="numeric"><input data-ml="${i}" value="${esc(l)}" placeholder="أسرة مستفيدة"><button type="button" class="jic sm" data-mx="${i}" aria-label="حذف">${I(P.x,'width:14px;height:14px')}</button></div>`).join('')}<button type="button" class="jbtn" id="csMAdd">${I('<path d="M12 5v14M5 12h14"/>','width:14px;height:14px')}إضافة رقم</button></div></div>
-  <label class="full">الشركاء والداعمون <small>افصل بينهم بفاصلة</small><input name="pt" value="${esc((d.pt||[]).join('، '))}"></label>`:''}
-  <div class="full"><span class="csl">الصور <small>الأولى غلاف البطاقة والصفحة</small></span><div class="csimgs" id="csImgs">${(d.imgs||[]).map((u,i)=>`<div class="csim"><img src="${esc(u)}" alt=""><span>${i?'':'<em>الغلاف</em>'}${i?`<button type="button" data-ic="${i}" title="جعلها الغلاف">${I(P.star,'width:13px;height:13px')}</button>`:''}<button type="button" data-ix="${i}" title="حذف">${I(P.x,'width:13px;height:13px')}</button></span></div>`).join('')}<label class="csadd">${I('<path d="M12 5v14M5 12h14"/>','width:20px;height:20px')}<span>رفع صورة</span><input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden id="csFile"></label></div></div>
-  <label>المصدر <small>اختياري</small><input name="src" value="${esc(d.src)}" placeholder="منصة سجام، تقرير المجلس…"></label><label>رابط المصدر<input name="url" value="${esc(d.url)}" dir="ltr" placeholder="https://"></label>
-  <div class="full cstg"><label class="cstog"><input type="checkbox" name="home" ${d.home?'checked':''}><span><b>عرض في الصفحة الرئيسية</b><small>${CS_WHERE[d.type][1]}</small></span></label><label class="cstog"><input type="checkbox" name="feat" ${d.feat?'checked':''}><span><b>عنصر مميز</b><small>يتصدر قسمه في الموقع</small></span></label></div>
- </form><aside class="csprev"><span class="csl">معاينة البطاقة</span><div id="csCard"></div><p class="cshelp">${I(P.info,'width:14px;height:14px;flex:none')}لكل عنصر منشور صفحة مستقلة برابط ثابت يمكن مشاركته.</p></aside></div></div>`;
+  <div class="full"><span class="csl">أرقام الأثر</span><div class="csm2" id="csM">${(d.m||[]).map(([v,l],i)=>`<div><input data-mv="${i}" value="${esc(v)}" placeholder="210" inputmode="numeric" aria-label="الرقم ${i+1}"><input data-ml="${i}" value="${esc(l)}" placeholder="أسرة مستفيدة" aria-label="وصف الرقم ${i+1}"><button type="button" class="jic sm" data-mx="${i}" aria-label="حذف">${I(P.x,'width:14px;height:14px')}</button></div>`).join('')}<button type="button" class="jbtn" id="csMAdd">${I('<path d="M12 5v14M5 12h14"/>','width:14px;height:14px')}إضافة رقم</button></div></div>`:''}
+  <label class="full cstog"><input type="checkbox" name="home" ${d.home?'checked':''}><span><b>عرض في الصفحة الرئيسية</b><small>${CS_WHERE[T][1]}</small></span></label>
+  <div class="full csmore"><span class="csl">تفاصيل إضافية <small>كلها اختيارية</small></span>${G.map(([k,n,c,h])=>`<details data-csg="${k}" ${CS.open[k]?'open':''}><summary><b>${n}</b>${c?`<em>${c} معبّأ</em>`:''}</summary><div class="aform">${h}</div></details>`).join('')}</div>
+ </form><aside class="csprev"><span class="csl">معاينة البطاقة</span><div id="csCard"></div></aside></div></div>`;
+ B.querySelectorAll('[data-csg]').forEach(x=>x.ontoggle=()=>{CS.open[x.dataset.csg]=x.open});
  const F=$('#csF');
  const read=()=>{const f=new FormData(F);['t','c','dt','k','ic','lead','body','ch','so','src','url','when','kind','place','tm','map','reg'].forEach(k=>{if(f.has(k))d[k]=String(f.get(k)).trim()});
-  const t=f.get('type');d.home=f.has('home');d.feat=f.has('feat');
+  const t=f.get('type')||d.type;d.home=f.has('home');d.feat=f.has('feat');
   const nm=String(f.get('an')||'').trim(),a=nm?assoc.find(x=>x.n==nm):null;d.aid=a?a.id:null;
   if(f.has('pt'))d.pt=String(f.get('pt')).split(/[،,]/).map(s=>s.trim()).filter(Boolean);
   if(f.has('party'))d.party=String(f.get('party')).trim();if(f.has('axT'))d.axT=String(f.get('axT')).trim();
@@ -7627,25 +7699,30 @@ function csEditor(B,el){const CS=ADM.cs,d=CS.draft,isS=d.type=='story',isNew=CS.
   return t};
  const prev=()=>{const x=d;$('#csCard').innerHTML=x.type=='event'||x.type=='agree'?(x.type=='agree'?agCard({...x,party:x.party||'الجهة الشريكة'}):mcCard({...x,t:x.t||'عنوان الفعالية'})):x.type=='story'?stCard({k:'preview',id:x.id,aid:x.aid,cat:x.c||'التصنيف',ic:x.ic,t:x.t||'عنوان التجربة',img:(x.imgs||[])[0]||'',lead:x.lead||'الافتتاحية تظهر هنا.',m:(x.m||[]).filter(m=>m[0]!==''&&m[1])}):newsCard({c:x.type=='ann'?'إعلانات':x.c,k:x.k,t:x.t||'عنوان الخبر',dt:x.dt,ic:x.ic,img:(x.imgs||[])[0]||''},0)};
  prev();
- F.oninput=()=>{const t=read();if(t!=d.type){d.type=t;if(!d.c||['المجلس','إعلانات'].includes(d.c))d.c=t=='ann'?'إعلانات':t=='news'?'المجلس':'';csEditor(B,el);return}prev()};
+ const keep=()=>csDraftSet(d);
+ F.oninput=()=>{const t=read();keep();if(t!=d.type){d.type=t;if(!d.c||['المجلس','إعلانات'].includes(d.c))d.c=t=='ann'?'إعلانات':t=='news'?'المجلس':'';csEditor(B,el);return}prev()};
  $('#csBack').onclick=()=>{CS.edit=null;AM.content(el)};
- $('#csMAdd')&&($('#csMAdd').onclick=()=>{read();d.m.push(['','']);csEditor(B,el)});
- F.querySelectorAll('[data-mx]').forEach(b=>b.onclick=()=>{read();d.m.splice(+b.dataset.mx,1);csEditor(B,el)});
- F.querySelectorAll('[data-ix]').forEach(b=>b.onclick=()=>{read();d.imgs.splice(+b.dataset.ix,1);csEditor(B,el)});
- F.querySelectorAll('[data-ic]').forEach(b=>b.onclick=()=>{read();const [u]=d.imgs.splice(+b.dataset.ic,1);d.imgs.unshift(u);csEditor(B,el)});
+ $('#csMAdd')&&($('#csMAdd').onclick=()=>{read();d.m.push(['','']);keep();csEditor(B,el)});
+ F.querySelectorAll('[data-mx]').forEach(b=>b.onclick=()=>{read();d.m.splice(+b.dataset.mx,1);keep();csEditor(B,el)});
+ F.querySelectorAll('[data-ix]').forEach(b=>b.onclick=()=>{read();d.imgs.splice(+b.dataset.ix,1);keep();csEditor(B,el)});
+ F.querySelectorAll('[data-ic]').forEach(b=>b.onclick=()=>{read();const [u]=d.imgs.splice(+b.dataset.ic,1);d.imgs.unshift(u);keep();csEditor(B,el)});
  $('#csFile').onchange=async e=>{read();const fs=[...e.target.files].slice(0,6);if(!fs.length)return;const lb=e.target.closest('.csadd');lb.classList.add('busy');lb.querySelector('span').textContent='جارٍ الرفع…';
   try{for(const f of fs){if(f.size>15e6){toast('الصورة أكبر من 15 ميجابايت',1);continue}d.imgs.push(await csUpload(f,d.id))}if(!SESSION)toast('معاينة فقط: الرفع الفعلي يتطلب الدخول بحساب الفريق',1)}catch(x){toast(x.message,1)}
-  csEditor(B,el)};
- const save=st=>{read();if(!d.t){toast('اكتب العنوان أولاً',1);F.t.focus();return}
+  keep();csEditor(B,el)};
+ const save=async st=>{read();if(!d.t){toast('اكتب العنوان أولاً',1);F.t.focus();return}
+  if(st=='pub'&&!d.lead&&!d.body){toast('اكتب ملخصاً أو نصاً قبل النشر',1);F.lead.focus();return}
+  if(st=='pub'&&d.dp=='day'&&!d.when){toast('حدّد التاريخ',1);F.when.focus();return}
   d.m=(d.m||[]).filter(m=>String(m[0]).trim()&&String(m[1]).trim()).map(([v,l])=>[isNaN(+v)?v:+v,l]);
   if(d.type=='event'&&d.kind)d.c=d.kind;if(d.type=='agree'&&d.party)d.pt=[d.party];
-  d.st=st;const i=CT.findIndex(x=>x.id==d.id),wasNew=i<0;
-  if(wasNew)CT.unshift(JSON.parse(JSON.stringify(d)));else CT[i]=JSON.parse(JSON.stringify(d));
-  ctSave(st=='pub'?(wasNew?'نُشر في الموقع':'حُفظت التعديلات ونُشرت'):'حُفظت المسودة');alog((st=='pub'?'نشر ':'مسودة ')+CT_T[d.type]+': '+d.t,st=='pub'?'#14A37F':undefined);
-  CS.edit=d.id;csEditor(B,el)};
+  const i=CT.findIndex(x=>x.id==d.id),wasNew=i<0,was=wasNew?null:CT[i].st,x={...JSON.parse(JSON.stringify(d)),st,ed:1};
+  if(wasNew){const at=x.type=='story'?0:CT.findIndex(y=>y.type==x.type&&(y.when||'')<=(x.when||''));if(at>=0)CT.splice(at,0,x);else CT.push(x)}else CT[i]=x;
+  const go=$('#csPub'),bt=B.querySelectorAll('.cseh button');bt.forEach(b=>b.disabled=true);(st=='pub'?go:$('#csDraft')).textContent='جارٍ الحفظ…';keep();
+  const q=await ctSave(st=='pub'?(was=='pub'?'حُفظت التعديلات ونُشرت':'نُشر في الموقع'):was=='pub'?'أُلغي النشر وبقي مسودة':'حُفظت المسودة');
+  if(q.ok){csDraftSet(null);d.st=st;alog((st=='pub'?'نشر ':'مسودة ')+CT_T[d.type]+': '+d.t,st=='pub'?'#14A37F':undefined);CS.edit=null;if(ADM.mod=='content'&&ADM.content=='studio')AM.content(el);return}
+  /* لم يُؤكَّد الحفظ: يبقى المحرر مفتوحاً بما كُتب */if(q.held)CS.edit=d.id;if(B.isConnected&&F.isConnected){csEditor(B,el);const s=$('#csAuto');s.textContent=q.msg||'لم يُحفظ';s.classList.add('bad')}};
  $('#csDraft').onclick=()=>save('draft');$('#csPub').onclick=()=>save('pub');
  $('#csDel')&&($('#csDel').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='تأكيد الحذف';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='حذف'}},4000);return}
-  const i=CT.findIndex(x=>x.id==d.id);if(i>=0){CT.splice(i,1);if(!CT_DEL.includes(d.id))CT_DEL.push(d.id);ctSave('حُذف العنصر');alog('حذف '+CT_T[d.type]+': '+d.t,'#B42318')}CS.edit=null;AM.content(el)})}
+  const i=CT.findIndex(x=>x.id==d.id);if(i>=0){CT.splice(i,1);if(!CT_DEL.includes(d.id))CT_DEL.push(d.id);csDraftSet(null);ctSave('حُذف العنصر').then(q=>{if(q.ok)alog('حذف '+CT_T[d.type]+': '+d.t,'#B42318');if(!CS.edit&&ADM.mod=='content')AM.content(el)})}CS.edit=null;AM.content(el)})}
 /* ---------- صندوق الوارد: رسائل التواصل وطلبات التأسيس ---------- */
 const MSG_K={general:['استفسار عام',P.info],consult:['طلب استشارة',P.chat],founding:['تأسيس جمعية',P.building],partner:['شراكة أو دعم',P.hand],suggest:['اقتراح',P.star],privacy:['طلب خصوصية',P.lock]};
 const MSG_S={new:['جديد','p-warn'],progress:['قيد المتابعة','p-info'],done:['تمت المعالجة','p-ok'],archived:['مؤرشف','p-mute']};
@@ -7675,7 +7752,6 @@ AM.inbox=el=>{const X=ADM.inbox;
  el.querySelectorAll('[data-is]').forEach(s=>s.onchange=async()=>{if(await patch(+s.dataset.is,{status:s.value},'حُدّثت الحالة'))renderAdmin()});
  el.querySelectorAll('[data-in]').forEach(t=>t.onchange=()=>patch(+t.dataset.in,{note:t.value},'حُفظت الملاحظة'))};
 function syncNews(){renderNews();try{renderEvents()}catch(e){}}
-function syncAnn(){let b=$('#annbar');if(!b){b=document.createElement('div');b.id='annbar';b.className='annbar';const h=$('.hero .in');h&&h.insertBefore(b,h.firstChild)}b.style.display=ADM.ann.on?'flex':'none';b.innerHTML=`${I(P.mega,'width:18px;height:18px;flex:none;color:#7FFFFF')}<span><b>إعلان:</b> ${esc(ADM.ann.text)}</span>`}
 
 /* ---------- لوحة: مجلس الإدارة والدورات ---------- */
 ADM.bt=ADM.bt||null;

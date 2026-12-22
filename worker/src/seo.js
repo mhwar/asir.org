@@ -2,8 +2,11 @@
 // ووسوم العنوان والوصف وcanonical وOpen Graph وبيانات JSON-LD تُحقن في الصفحة.
 // في الوضع الخاص (private) يبقى كل شيء خارج الفهرسة.
 
+import { pageOff, isLaunch } from './edition.js';
+
 const NAME = 'مجلس الجمعيات الأهلية بمنطقة عسير';
 const DESC = 'دليل الجمعيات الأهلية في منطقة عسير، والفعاليات والبرامج، والاستشارات، والشراكات، والحوكمة.';
+const DESC_LAUNCH = 'دليل الجمعيات الأهلية في منطقة عسير على خريطة واحدة، وأخبار المجلس وفعالياته، والمكتبة المعرفية، والمساعدة في تأسيس الجمعيات.';
 
 // المسار النظيف ← مسار الواجهة (hash) والعنوان والوصف
 export const PAGES = {
@@ -27,8 +30,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 
 /** هل المسار صفحة عامة يخدمها الموقع؟ يعيد { page, lic } أو null */
-export function matchPage(pathname) {
+export function matchPage(pathname, env) {
   const p = pathname === '/index.html' ? '/' : pathname.replace(/\/$/, '') || '/';
+  if (PAGES[p] && env && pageOff(env, PAGES[p].r)) return null;
   if (PAGES[p]) return { page: PAGES[p], path: p };
   const m = pathname.match(ASSOC);
   if (m) return { page: null, path: `/association/${m[1]}`, lic: decodeURIComponent(m[1]) };
@@ -47,7 +51,7 @@ export function sitemap(env, url, pub) {
   const o = origin(env, url);
   const u = (loc, pri) => `<url><loc>${esc(o + loc)}</loc><priority>${pri}</priority></url>`;
   const rows = [
-    ...Object.keys(PAGES).map((p) => u(p, p === '/' ? '1.0' : p === '/directory' ? '0.9' : '0.6')),
+    ...Object.keys(PAGES).filter((p) => !pageOff(env, PAGES[p].r)).map((p) => u(p, p === '/' ? '1.0' : p === '/directory' ? '0.9' : '0.6')),
     ...pub.filter((a) => a.lic).map((a) => u(`/association/${encodeURIComponent(a.lic)}`, '0.5')),
   ];
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${rows.join('')}</urlset>`,
@@ -57,7 +61,7 @@ export function sitemap(env, url, pub) {
 /** وسوم الصفحة: { title, head } — head يُحقن مكان <!--@SEO--> */
 export function head(env, url, match, pub) {
   const o = origin(env, url);
-  let t = NAME, d = DESC, path = match ? match.path : '/', type = 'website';
+  let t = NAME, d = isLaunch(env) ? DESC_LAUNCH : DESC, path = match ? match.path : '/', type = 'website';
   const org = { '@type': 'NGO', '@id': `${o}/#org`, name: NAME, url: `${o}/`, logo: `${o}/brand-kit/asir-council-logo.png`,
     email: 'info.ase@ccsa.org.sa', areaServed: { '@type': 'AdministrativeArea', name: 'منطقة عسير' } };
   const graph = [org, { '@type': 'WebSite', '@id': `${o}/#site`, name: NAME, url: `${o}/`, inLanguage: 'ar', publisher: { '@id': `${o}/#org` } }];
