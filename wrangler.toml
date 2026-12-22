@@ -28,7 +28,7 @@ bucket_name = "asir-council-assets"
 [vars]
 ENVIRONMENT = "production"
 EDITION = "launch"               # الرئيسية = نسخة الإطلاق، والمنصة السابقة كاملة على /lab. للرجوع كما كان: "lab"
-SITE_MODE = "private"            # المرحلة 1: private · عند فتح الموقع للعامة: public
+SITE_MODE = "public"             # الموقع مفتوح للزوار، والفريق يدخل من /lab. لإغلاقه خلف الدخول: private
 # يُضبطان بعد إنشاء تطبيق Cloudflare Access (انظر docs/DEPLOY.md):
 ACCESS_TEAM_DOMAIN = ""          # مثال: asir-council.cloudflareaccess.com
 ACCESS_AUD = ""                  # Application Audience (AUD) Tag
