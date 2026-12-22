@@ -555,6 +555,12 @@ export default {
         return res;
       }
 
+      // عنوان ثابت يحفظه الفريق: /admin يفتح اللوحة لمن دخل، وصفحة الدخول لغيره
+      if (/^\/admin\/?$/.test(url.pathname) && ed.isLaunch(env)) {
+        const inn = await requireUser(req, env).catch(() => null);
+        return new Response(null, { status: 302, headers: { Location: inn ? '/#/admin' : ed.LAB_PATH, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
+      }
+
       const match = seo.matchPage(url.pathname, env);
       // رابط محفوظ لصفحة لم تجهز بعد: الفريق يُحوَّل إلى المنصة السابقة، والزائر يرى أنها غير موجودة
       const old = !match && seo.matchPage(url.pathname, lab);
