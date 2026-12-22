@@ -4815,7 +4815,7 @@ function barRender(){const h=$(EDITION?'#lhome .lh-a':'.hero .in');if(!h)return;
 var EVENTS=[];
 const ctKey=x=>x.id.replace(/^s-/,'');
 const ctFind=id=>CT.find(x=>x.id==id)||CT.find(x=>x.type=='story'&&ctKey(x)==id);
-const ctUrl=x=>location.origin+location.pathname+'#/read/'+encodeURIComponent(x.id);
+const ctUrl=x=>location.origin+'/read/'+encodeURIComponent(x.id);
 function ctApply(){const pub=CT.filter(x=>x.st=='pub');
  news.length=0;pub.filter(x=>x.type=='news'||x.type=='ann').sort((a,b)=>(b.feat?1:0)-(a.feat?1:0)).forEach(x=>news.push({id:x.id,c:x.type=='ann'?'إعلانات':x.c,t:x.t,d:x.body,lead:x.lead,dt:x.dt,ic:x.ic||'award',k:x.k||(x.type=='ann'?'إعلان':''),src:x.src,url:x.url,img:(x.imgs||[])[0]||'',home:!!x.home,feat:!!x.feat}));
  EVENTS=pub.filter(x=>x.type=='event').slice().sort((a,b)=>(b.when||'').localeCompare(a.when||''));
