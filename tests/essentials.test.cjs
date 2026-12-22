@@ -39,6 +39,8 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   await p.check('.lfcl input[value=n]'); await p.check('.lfcl input[value=gov]'); await p.click('#lfcGo'); await wait(() => /مؤكد/.test(document.querySelector('[data-lfr=gov] .s').innerText) && !/غير/.test(document.querySelector('[data-lfr=gov] .s').innerText));
   ok(/غير مؤكد/.test(await T('[data-lfr=lic] .s')), 'رقم الترخيص لم يُؤكد معهما');
 
+  const g2 = await p.evaluate(async (id) => { const L = await (await fetch('/api/lookups')).json(), g = L.governorates.find((x) => x.name != DBI[id].gov); return (await fetch('/api/associations/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ governorate_id: g.id }) })).status; }, id); F = await full(id);
+  ok(g2 == 200 && F.profile.verified.e_gov.on === '' && F.profile.verified.e_n.on, 'التعديل السريع يُسقط تأكيد البند الذي تغيّر وحده');
   // 4) نطاق الخدمة والفئات في مكانها، والإلغاء بلا أثر
   await p.click('[data-lfed=scope]'); await p.waitForSelector('[name="p.scope"]'); await p.selectOption('[name="p.scope"]', 'govs'); await p.click('.lfform [type=submit]'); ok(await p.evaluate(() => !!document.querySelector('.lfform')), 'نطاق بلا محافظات لا يُحفظ');
   await p.click('[data-chips="p.scopeGovs"] button'); await p.click('.lfform [type=submit]'); await wait(() => !document.querySelector('.lfform')); F = await full(id); ok(F.profile.scope == 'govs' && F.profile.scopeGovs.length == 1, 'النطاق حُفظ بمحافظاته');

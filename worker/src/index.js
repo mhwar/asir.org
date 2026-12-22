@@ -10,6 +10,7 @@ import * as db from './db.js';
 import { readState, writeState, bodyLimit, offKeys } from './state.js';
 import * as rq from './requests.js';
 import * as pf from './profile.js';
+import { stamp, itemsOfCols } from './essentials.js';
 import * as dg from './diag.js';
 import { diagPage } from './diagpage.js';
 import { brandApi, serveBrand } from './brand.js';
@@ -421,6 +422,7 @@ async function api(req, env, url) {
     if (m === 'PATCH') {
       requirePerm(user, 'directory', 'write');
       const diff = await db.updateAssociation(env, id, await readJson(req));
+      await stamp(env, id, { changed: itemsOfCols(Object.keys(diff.after)) }); // قيمة تغيّرت هنا لم تعد مؤكدة
       if (Object.keys(diff.after).length) await db.audit(env, req, user.email, 'update', 'associations', id, diff.before, diff.after);
       return json({ data: await db.getAssociation(env, id), changed: Object.keys(diff.after) });
     }
