@@ -28,11 +28,9 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   await p.fill('#lhQ', a.lic); await p.keyboard.press('Enter'); await p.waitForTimeout(500); ok(p.url().includes('association/' + a.lic), 'رقم الترخيص يفتح صفحة الجمعية');
   // لا تُذكر العضوية التلقائية، ولا ترتيب مكسور
   await p.goto(PUB + '/?q=2'); await p.waitForTimeout(700); ok(!(await p.evaluate(() => document.querySelector('.page.on').innerText)).includes('تلقائيا'), 'لا عبارة عضوية تلقائية');
-  for (const [u, id] of [['services', 'lhServ'], ['contact', 'contact']]) { await p.goto(PUB + '/?q=' + u + '#/' + u); await p.waitForTimeout(1500); const y = await p.evaluate((i) => document.getElementById(i).getBoundingClientRect().top, id); ok(Math.abs(y) < 160, 'رابط ' + u + ' يصل إلى قسمه ' + Math.round(y)); }
-  // نموذج التواصل: تحقق، ثم إرسال حقيقي يصل إلى صندوق الفريق بنوعه
-  await p.click('#cfF .lh-btn'); ok(/الاسم/.test(await t('#cfF .cferr')), 'رسالة خطأ واضحة'); await p.fill('#cfF [name=name]', 'زائر تجريبي'); await p.fill('#cfF [name=reach]', '٠٥٠'); await p.fill('#cfF [name=message]', 'رسالة اختبار من النموذج'); await p.click('#cfF .lh-btn'); ok(/جوال/.test(await t('#cfF .cferr')), 'رقم ناقص مرفوض');
-  await p.click('[data-cfk=update]'); ok(await p.inputValue('#cfF [name=name]') == 'زائر تجريبي', 'تغيير الموضوع يحفظ ما كُتب'); await p.fill('#cfF [name=reach]', '٠٥٠١٢٣٤٥٦٧');
-  const [rq] = await Promise.all([p.waitForRequest('**/api/public/contact'), p.click('#cfF .lh-btn')]); const bd = rq.postDataJSON(); ok(bd.kind == 'update' && bd.phone == '0501234567' && !bd.email, 'الإرسال بنوعه وبأرقام لاتينية'); await p.waitForTimeout(700); ok(/وصلت رسالتك/.test(await t('#ctForm')), 'تأكيد الوصول');
+  for (const [u, id] of [['services', 'lhServ']]) { await p.goto(PUB + '/?q=' + u + '#/' + u); await p.waitForTimeout(1500); const y = await p.evaluate((i) => document.getElementById(i).getBoundingClientRect().top, id); ok(Math.abs(y) < 160, 'رابط ' + u + ' يصل إلى قسمه ' + Math.round(y)); }
+  // التواصل في الرئيسية شريط قصير يفتح صفحته، بلا نموذج متعدد المواضيع
+  ok(await p.locator('#lhome textarea').count() == 0 && await p.locator('#lhCt .cline').count() >= 3 && await p.locator('#lhCt .lh-btn').getAttribute('href') == '#/contact', 'شريط التواصل في الرئيسية');
   const r = await fetch(BASE + '/api/public/contact', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: BASE }, body: JSON.stringify({ kind: 'assoc', name: 'زائر', phone: '0501234567', message: 'رسالة إلى جمعية', details: { aid: 169, assoc: 'جمعية' } }) }); ok(r.ok, 'رسالة إلى جمعية تُقبل ' + r.status);
   const L = (await (await fetch(BASE + '/api/messages')).json()); const M = L.data; ok(Array.isArray(M) && M.some((m) => m.kind == 'assoc'), 'تظهر في صندوق الوارد بنوعها');
   // الجوال: لا تمرير أفقي، وأهداف لمس كافية، والسحب يغيّر المحافظة
