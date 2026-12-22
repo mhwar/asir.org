@@ -1,0 +1,39 @@
+#:schema node_modules/wrangler/config-schema.json
+# نسخة تجربة الإطلاق: Worker وقاعدة وتخزين مستقلة تماماً عن الموقع القائم (wrangler.toml).
+# لا تُذكر هنا قاعدة الإنتاج ولا تخزينه، ولا يُستخدم هذا الملف إلا صراحةً:
+#   npx wrangler deploy -c wrangler.trial.toml
+# الخطوات كاملة في docs/TRIAL.md
+name = "asir-launch-trial"
+main = "worker/src/index.js"
+compatibility_date = "2026-10-01"
+rules = [{ type = "Data", globs = ["**/*.enc"], fallthrough = false }]
+workers_dev = true
+preview_urls = false
+
+[build]
+command = "python3 build.py --deploy"
+
+[assets]
+directory = "./dist/site"
+binding = "ASSETS"
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "asir-launch-trial"
+database_id = "00000000-0000-0000-0000-000000000000" # يُستبدل بمعرّف القاعدة الجديدة عند إنشائها
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "asir-launch-trial"
+
+[vars]
+ENVIRONMENT = "trial"
+EDITION = "launch"               # نسخة الإطلاق: الجاهز فقط
+SITE_MODE = "private"            # لا يُفتح شيء إلا برابط دخول شخصي، ولا تفهرسه محركات البحث
+ACCESS_TEAM_DOMAIN = ""
+ACCESS_AUD = ""
+
+[observability]
+enabled = true
