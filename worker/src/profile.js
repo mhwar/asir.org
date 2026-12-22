@@ -1,12 +1,13 @@
 // Full association record for the council: official data + public profile + contacts & leadership.
 import { fail } from './http.js';
 import { audit, updateAssociation, getAssociation, dataIssues, resolveFlags, FLAG_KINDS } from './db.js';
-import { UFIELDS, checkGovs } from './requests.js';
+import { UFIELDS, checkGovs, pageCols } from './requests.js';
 import { stamp, itemsOfCols } from './essentials.js';
 
 const NOW = "strftime('%Y-%m-%dT%H:%M:%SZ','now')";
 const PROFILE = { short: 'short_name', about: 'about', web: 'website', social: 'social', ben: 'beneficiaries', progs: 'programs', staff: 'staff_count', vols: 'volunteers_count', volHours: 'vol_hours', phone: 'phone_official', address: 'address', postal: 'postal_code', pobox: 'po_box', donate: 'donate_url', volOpps: 'vol_opps', volYear: 'vol_year', benef: 'beneficiaries_count', assembly: 'last_assembly_on', finYear: 'fin_year', revBand: 'revenue_band',
-  execSince: 'exec_since', execType: 'exec_type', volSt: 'vol_status', volRef: 'vol_ref', volLast: 'vol_last_on', ehsanSt: 'ehsan_status', ehsanRef: 'ehsan_ref', repIs: 'rep_is', scope: 'scope_type', scopeGovs: 'scope_govs', branches: 'branches' };
+  execSince: 'exec_since', execType: 'exec_type', volSt: 'vol_status', volRef: 'vol_ref', volLast: 'vol_last_on', ehsanSt: 'ehsan_status', ehsanRef: 'ehsan_ref', repIs: 'rep_is', scope: 'scope_type', scopeGovs: 'scope_govs', branches: 'branches',
+  vision: 'vision', nums: 'page_nums', numsSrc: 'nums_src', awards: 'awards', guides: 'guides', visit: 'visit' };
 const CONTACT = { email: 'email', mobile: 'mobile', pres: 'president_name', presEmail: 'president_email', presMobile: 'president_mobile',
   del: 'delegate_name', delEmail: 'delegate_email', delMobile: 'delegate_mobile',
   exec: 'exec_name', execEmail: 'exec_email', execMobile: 'exec_mobile',
@@ -38,6 +39,7 @@ export async function getFull(env, req, user, id, { logReveal = true } = {}) {
   profile.dataVerified = pr.data_verified_on || '';
   try { profile.hsSnap = pr.hs_snap ? JSON.parse(pr.hs_snap) : null; } catch { profile.hsSnap = null; }
   profile.updated = pr.updated_at || '';
+  profile.page = await pageCols(env);
   profile.logo = pr.logo_key ? `/u-logo/${id}?v=${encodeURIComponent(pr.updated_at || '')}` : '';
   const contacts = Object.fromEntries(Object.entries(CONTACT).map(([k, col]) => [k, ct[col] || '']));
   contacts.board = ct.board_json ? JSON.parse(ct.board_json) : [];
@@ -67,6 +69,7 @@ export async function saveFull(env, req, user, id, body) {
     if ('scope_type' in vals && vals.scope_type !== 'govs') vals.scope_govs = null;
     const cur = (await env.DB.prepare('SELECT * FROM association_profiles WHERE association_id = ?1').bind(id).first()) || {};
     const cols = Object.keys(vals).filter((c) => (cur[c] ?? null) !== vals[c]);
+    if (cols.some((c) => Object.values(UFIELDS).some((f) => f.page && f.col === c)) && !(await pageCols(env))) fail(409, 'needs_upgrade', 'فعّل حقول صفحة الجمعية أولًا من «الإعدادات»');
     if (cols.length) {
       await env.DB.prepare(
         `INSERT INTO association_profiles (association_id, ${cols.join(', ')}) VALUES (?1, ${cols.map((_, i) => `?${i + 2}`).join(', ')})

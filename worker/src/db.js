@@ -240,6 +240,11 @@ export async function pagePayload(env) {
     if (p.social) o.soc = p.social;
     if (p.programs) o.pr = p.programs;
     if (p.beneficiaries) o.bn = JSON.parse(p.beneficiaries);
+    if (p.vision) o.vi = p.vision;
+    if (p.page_nums && p.nums_src) { o.nu = p.page_nums; o.ns = p.nums_src; } // لا رقم للعامة بلا مصدر وفترة
+    if (p.awards) o.aw = p.awards;
+    if (p.guides) o.gd = p.guides;
+    if (p.visit) o.vs = p.visit;
     Object.assign(o, scopeOf(p));
     const c = C[a.id] || {};
     if (show('email', 'con', a) && c.email) o.em = c.email;

@@ -445,6 +445,11 @@ async function api(req, env, url, site = env) {
     if (m === 'GET') return json({ data: await mig.status0026(env, user) });
     if (m === 'POST') return json({ data: await mig.run0026(env, req, user) });
   }
+  // هجرة 0027 (حقول صفحة الجمعية العامة) — بالطريقة نفسها
+  if (path === '/api/admin/migrate/0027') {
+    if (m === 'GET') return json({ data: await mig.status0027(env, user) });
+    if (m === 'POST') return json({ data: await mig.run0027(env, req, user) });
+  }
   if (path === '/api/sijam/map' && m === 'PUT') {
     requirePerm(user, 'directory', 'write');
     const body = await readJson(req, 32 * 1024);

@@ -22,7 +22,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('✓ ' + m); } else { fail++
   ok(after.total.hours >= 1250 && after.total.reported >= 1 && after.years.some((y) => y.y == 2025), 'المجموع يشمل أرقام الجمعية والسنة');
   const anon = await (await b.newContext()).newPage();
   // المسار محمي: الزائر لا يصل لأرقام الجمعيات
-  const st = await anon.request.get(BASE.replace('8787', '8789') + '/api/pro/volunteering');
+  const st = await anon.request.get((process.env.VIS || BASE.replace('8787', '8789')) + '/api/pro/volunteering');
   ok(st.status() === 401 || st.status() === 403, 'المسار محمي للزائر (' + st.status() + ')');
   await t.evaluate(() => { ADM.volSum = null; closeAll(); ADM.prov = ADM.prov || {}; ADM.prov.tab = 'over'; goMod('pro'); }); await t.waitForTimeout(1200);
   ok(await t.evaluate(() => /التطوع في جمعيات المنطقة/.test(document.querySelector('.xpvol').textContent) && /1,250|1٬250/.test(document.querySelector('.xpvol').textContent)), 'اللوحة تعرض المجموع والتنبيه بحدود الرقم');
