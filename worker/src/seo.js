@@ -3,6 +3,7 @@
 // في الوضع الخاص (private) يبقى كل شيء خارج الفهرسة.
 
 import { pageOff, isLaunch } from './edition.js';
+import { READ_SEED } from './readseed.js';
 
 const NAME = 'مجلس الجمعيات الأهلية بمنطقة عسير';
 const DESC = 'دليل الجمعيات الأهلية في منطقة عسير، والفعاليات والبرامج، والاستشارات، والشراكات، والحوكمة.';
@@ -24,6 +25,7 @@ export const PAGES = {
   '/accessibility': { r: 'accessibility', t: 'بيان إمكانية الوصول', d: 'التزام المجلس بإتاحة الموقع للجميع، وأدوات الإتاحة، وطريقة الإبلاغ عن مشكلة.' },
 };
 const ASSOC = /^\/association\/([\w-]{1,40})\/?$/;
+const READ = /^\/read\/([\w-]{1,80})\/?$/;
 const isPublic = (env) => env.SITE_MODE === 'public';
 const origin = (env, url) => (env.SITE_URL || url.origin).replace(/\/$/, '');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -36,7 +38,26 @@ export function matchPage(pathname, env) {
   if (PAGES[p]) return { page: PAGES[p], path: p };
   const m = pathname.match(ASSOC);
   if (m) return { page: null, path: `/association/${m[1]}`, lic: decodeURIComponent(m[1]) };
+  const rd = pathname.match(READ);
+  if (rd && !(env && pageOff(env, 'read'))) return { page: null, path: `/read/${rd[1]}`, read: rd[1] };
   return null;
+}
+
+/** المنشور من الأخبار والفعاليات والقصص كما يراه الزائر: ما حفظه الفريق أولًا، ثم المحتوى المرجعي الذي لم يُحذف ولم يُخفَ.
+    raw قيمة asirContent العامة (بعد contentPublic) فلا تدخلها مسودة، والمخفي يأتي ضمن del. */
+export function readItems(raw) {
+  let o = null;
+  try { o = JSON.parse(raw || 'null'); } catch { o = null; }
+  const out = new Map(), gone = new Set([...((o && o.del) || []), ...((o && o.v >= 2 && o.seed) || [])]);
+  for (const x of (o && o.items) || []) {
+    if (!x || x.st !== 'pub' || !x.id) continue;
+    const s = READ_SEED[x.id], v2 = o.v >= 2;
+    out.set(String(x.id), s && s.rev > (x.rev || 0) && !x.ed ? s : { type: x.type, t: String(x.t || ''), lead: String(x.lead || String(x.body || '').split('\n')[0] || (!v2 && s && s.lead) || '').slice(0, 300),
+      img: (x.imgs || [])[0] || (!v2 && s && s.img) || '', when: x.when || '', place: x.place || '' });
+  }
+  const seeded = !(o && Array.isArray(o.items) && (o.items.length || o.v >= 2));   // قبل أول حفظ يظهر المرجعي كله، وبعده يُضاف منه الجديد (x-) فقط
+  for (const [k, s] of Object.entries(READ_SEED)) if (!out.has(k) && !gone.has(k) && (seeded || k.startsWith('x-'))) out.set(k, s);
+  return out;
 }
 
 export function robots(env, url) {
@@ -46,20 +67,21 @@ export function robots(env, url) {
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
 }
 
-export function sitemap(env, url, pub) {
+export function sitemap(env, url, pub, reads = new Map()) {
   if (!isPublic(env)) return new Response('Not found', { status: 404, headers: { 'X-Robots-Tag': 'noindex' } });
   const o = origin(env, url);
   const u = (loc, pri) => `<url><loc>${esc(o + loc)}</loc><priority>${pri}</priority></url>`;
   const rows = [
     ...Object.keys(PAGES).filter((p) => !pageOff(env, PAGES[p].r)).map((p) => u(p, p === '/' ? '1.0' : p === '/directory' ? '0.9' : '0.6')),
     ...pub.filter((a) => a.lic).map((a) => u(`/association/${encodeURIComponent(a.lic)}`, '0.5')),
+    ...[...reads.keys()].filter((id) => READ.test(`/read/${id}`)).map((id) => u(`/read/${id}`, '0.5')),
   ];
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${rows.join('')}</urlset>`,
     { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
 }
 
 /** وسوم الصفحة: { title, head } — head يُحقن مكان <!--@SEO--> */
-export function head(env, url, match, pub) {
+export function head(env, url, match, pub, item = null) {
   const o = origin(env, url);
   let t = NAME, d = isLaunch(env) ? DESC_LAUNCH : DESC, path = match ? match.path : '/', type = 'website';
   const org = { '@type': 'NGO', '@id': `${o}/#org`, name: NAME, url: `${o}/`, logo: `${o}/brand-kit/asir-council-logo.png`,
@@ -80,14 +102,24 @@ export function head(env, url, match, pub) {
       graph.push(n);
     } else { t = `جمعية غير موجودة — ${NAME}`; }
   }
-  const img = `${o}/pwa/og.png`;
+  let img = `${o}/pwa/og.png`, own = false;
+  if (match && match.read) {
+    if (item) {
+      t = `${item.t} — ${NAME}`; d = item.lead || item.t; type = 'article';
+      if (/^\/(?!\/)/.test(item.img)) { img = o + item.img; own = true; } else if (/^https:\/\//.test(item.img)) { img = item.img; own = true; }
+      const day = /^\d{4}-\d\d-\d\d/.test(item.when) ? item.when.slice(0, 10) : null, by = { '@id': `${o}/#org` };
+      graph.push(item.type === 'event' && day
+        ? { '@type': 'Event', name: item.t, description: d, startDate: day, image: img, url: o + path, organizer: by, location: { '@type': 'Place', name: item.place || 'منطقة عسير', address: item.place || 'منطقة عسير' } }
+        : { '@type': item.type === 'story' ? 'Article' : 'NewsArticle', headline: item.t.slice(0, 110), description: d, image: img, url: o + path, inLanguage: 'ar', author: by, publisher: by, ...(day ? { datePublished: day } : {}) });
+    } else t = `المحتوى غير متاح — ${NAME}`;
+  }
   const robotsMeta = isPublic(env) ? 'index,follow' : 'noindex,nofollow';
   const h = [
     `<link rel="canonical" href="${esc(o + path)}">`,
     `<meta name="robots" content="${robotsMeta}">`,
     `<meta property="og:site_name" content="${esc(NAME)}">`,
     `<meta property="og:url" content="${esc(o + path)}">`,
-    `<meta property="og:image" content="${esc(img)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(NAME)}">`,
+    `<meta property="og:image" content="${esc(img)}">${own ? '' : '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'}<meta property="og:image:alt" content="${esc(own ? item.t : NAME)}">`,
     `<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${esc(img)}">`,
     ld({ '@context': 'https://schema.org', '@graph': graph }),
   ].join('');

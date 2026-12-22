@@ -85,9 +85,10 @@ async function servePage(req, env, user, match) {
   let html = await asset.text();
   const { raw, pub, synced } = await db.pagePayload(env);
   const url = new URL(req.url);
-  const meta = seo.head(env, url, match || seo.matchPage('/'), pub);
+  const item = match && match.read ? seo.readItems((await readState(env, null)).asirContent?.value).get(match.read) || null : null;
+  const meta = seo.head(env, url, match || seo.matchPage('/'), pub, item);
   html = seo.apply(html, meta).replace('</head>', ts.meta(env) + '</head>');
-  const missing = match && match.lic && !pub.some((x) => String(x.lic) === match.lic);
+  const missing = match && ((match.lic && !pub.some((x) => String(x.lic) === match.lic)) || (match.read && !item));
   html = inject(html, 'PUB', bigJson(pub));
   html = inject(html, 'STATE', bigJson(await readState(env, user)));
   html = inject(html, 'EDITION', safeJson(ed.clientEdition(env, offKeys(env))));
@@ -547,7 +548,7 @@ export default {
       if (lg) { const k = await rq.logoKey(env, Number(lg[1])); if (!k) return json({ error: { code: 'not_found' } }, 404); return withHeaders(await rq.serveFile(env, k)); }
       if (url.pathname.startsWith('/files/public/')) { const r = await dc.servePublic(env, decodeURIComponent(url.pathname.slice(7)), url.searchParams.has('dl')); if (r) return withHeaders(r); return json({ error: { code: 'not_found' } }, 404); }
       if (url.pathname === '/robots.txt') return seo.robots(env, url);
-      if (url.pathname === '/sitemap.xml') return seo.sitemap(env, url, env.SITE_MODE === 'public' ? (await db.pagePayload(env)).pub : []);
+      if (url.pathname === '/sitemap.xml') return seo.sitemap(env, url, env.SITE_MODE === 'public' ? (await db.pagePayload(env)).pub : [], env.SITE_MODE === 'public' && !ed.pageOff(env, 'read') ? seo.readItems((await readState(env, null)).asirContent?.value) : undefined);
 
       // المنصة السابقة كاملة على /lab: للفريق فقط حتى بعد فتح الموقع للعامة
       if (ed.isLaunch(env) && url.pathname.replace(/\/$/, '') === ed.LAB_PATH) {
