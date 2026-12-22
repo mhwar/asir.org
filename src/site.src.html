@@ -3647,11 +3647,6 @@ html[data-theme=dark] #askd .askb>i.bad{background:rgba(248,81,73,.16);color:#FF
 body:not(.routed)>footer{display:none}
 /* نسختان من كود واحد: data-lab للمختبر فقط، data-launch للإطلاق فقط (worker/src/edition.js) */
 html[data-ed=launch] [data-lab]{display:none!important}html:not([data-ed=launch]) [data-launch]{display:none!important}
-.hco .btn.g{color:#fff!important}.hco{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:56px;align-items:center}.hco h2{font-size:clamp(26px,3.1vw,38px);line-height:1.35;margin:10px 0 14px;text-wrap:balance}.hco p{color:#C6D2F2;line-height:1.9;max-width:56ch;margin:0 0 26px}
-.hcn{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid rgba(255,255,255,.16)}.hcn>div{padding:22px 0;border-bottom:1px solid rgba(255,255,255,.16)}.hcn b{display:block;font-size:40px;line-height:1.15;color:#fff;font-weight:800;font-variant-numeric:tabular-nums}.hcn span{color:#C6D2F2;font-size:14.5px}.hcsrc{grid-column:1/-1;border:0!important;padding:12px 0 0!important;font-size:13px;color:#A9B6DB}
-.hsv{display:grid;grid-template-columns:1fr 1fr;gap:20px}.hsv>*{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:start;padding:28px;border:1px solid var(--line);border-radius:18px;background:var(--sf);color:var(--text);font:inherit;cursor:pointer;transition:border-color .15s}.hsv>*:hover{border-color:var(--blue)}.hsv .i{color:var(--blue);width:26px;height:26px}.hsv b{font-size:19px;color:var(--hd);margin-top:6px}.hsv p{color:var(--mute);margin:0 0 8px;line-height:1.8}.hsv em{font-style:normal;color:var(--blue);font-weight:700;margin-top:auto}
-@media (max-width:820px){.hco{grid-template-columns:1fr;gap:32px}.hsv{grid-template-columns:1fr}.hsv>*{padding:22px}.hcn b{font-size:32px}}
-
 /* ===== v0.55 إمكانية الوصول للزائر ===== */
 .skip{position:fixed;top:8px;right:8px;z-index:300;transform:translateY(-140%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;transition:transform .15s}
 .skip:focus{transform:none;outline:2px solid var(--sky);outline-offset:2px}
@@ -3681,6 +3676,76 @@ html.a11y-sp body{letter-spacing:.02em;word-spacing:.12em}html.a11y-sp p,html.a1
 html[data-theme=dark] .a11yt i{background:#30363D}
 /* درج: الترويسة ثابتة عند التمرير */
 .adrawer .dh{position:sticky;top:0;z-index:6}
+
+/* ===== نسخة الإطلاق: الهوية العامة والصفحة الرئيسية المعتمدة (ديسمبر 2026) ===== */
+:root{--lhx:#454C6E;--lhb:#DCE9FF;--lhi:#EEF4FF;--lhl:#D5DFF1;--lhk:#B9C7E6;--lhp:#111182;--lhf:#1249FF;--lhbar:#E6EDFA;--m0:#DDE6F5;--m1:#C9DDFB;--m2:#9DC2F7;--m3:#639FF2;--m4:#2F74EE;--m5:#1249FF;--mt:#090951;--mh:#fff;--ms:#090951;--mst:#fff;--mo:#C5D8F7;--mw:#fff}
+html[data-theme=dark]{--lhx:#B1BAC4;--lhb:#121B2E;--lhi:#161F31;--lhl:rgba(240,246,252,.14);--lhk:rgba(240,246,252,.26);--lhp:#14175A;--lhbar:#26314A;--m0:#1B2333;--m1:#1C2B6E;--m2:#1F4FB0;--m3:#2B6BD4;--m4:#4FB0FF;--m5:#A8DEFF;--mt:#fff;--mh:#090951;--ms:#fff;--mst:#090951;--mo:#22304F;--mw:#0D1117}
+html[data-ed=launch] body:not(.inadmin) .wrap,.lh-w{width:min(1272px,calc(100% - 48px));margin-inline:auto}
+.lh{padding-top:76px;overflow-x:clip}.lh-def{position:absolute}.lh-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.lh a:focus-visible,.lh button:focus-visible,.lh input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.lh-d{font-size:16.5px;line-height:1.8;color:var(--lhx);text-wrap:pretty}.lh-d.lg{font-size:19px}
+.lh-h2{font-size:clamp(30px,3.3vw,46px);line-height:1.3;font-weight:700;color:var(--hd);text-wrap:balance}.lh-h3{font-size:28px;line-height:1.45;font-weight:700;color:var(--hd)}
+.lh-hd{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 32px}
+.lh-more{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:17px;font-weight:600;color:var(--blue);text-align:start}.lh-more .i,.lh-btn .i{width:18px;height:18px;stroke-width:2}
+.lh-btn{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:0 24px;border-radius:12px;font-size:17px;font-weight:600}.lh-btn.wh{background:#fff;color:#111182}.lh-btn.b{background:var(--lhf);color:#fff}
+.lh-sec{background:var(--sf);padding:92px 0 88px}.lh-sec.band{background:var(--lhb)}.lh-sec.navy{background:var(--lhp)}.lh-sec>.lh-w{display:flex;flex-direction:column;gap:36px}.lh-src{font-size:14.5px;color:var(--lhx)}
+/* البطل: بحث، ثم خريطة وبطاقة أرقام، ثم التصنيفات */
+.lh-hero{display:grid;padding:0!important;background:var(--sf);grid-template-columns:max(24px,calc((100% - 1272px)/2)) minmax(0,1fr) minmax(0,1.12fr) max(24px,calc((100% - 1272px)/2));grid-template-rows:auto 1fr auto}
+.lh-a{grid-area:1/2;padding:44px 0 26px;display:flex;flex-direction:column;gap:22px;min-width:0}.lh-r{grid-area:2/2;min-width:0}.lh-m{grid-area:1/3/3/4;padding:28px 40px 0 0;min-width:0}.lh-t{grid-area:3/1/4/5;min-width:0}
+.lh-a h1{font-size:clamp(36px,4.2vw,60px);line-height:1.24;font-weight:700;color:var(--hd);text-wrap:balance}
+.lh-s{position:relative}.lh-sb{display:flex;align-items:center;gap:8px;border:2px solid var(--hd);border-radius:18px;padding:6px 18px 6px 6px;background:var(--sf);color:var(--hd)}html[data-theme=dark] .lh-sb{border-color:var(--lhk)}
+.lh-sb input{flex:1 1 120px;min-width:0;border:0;outline:0!important;background:none;font-size:18px;color:var(--hd);min-height:48px}.lh-sb input::placeholder{color:var(--mute);opacity:1}.lh-sb:focus-within{box-shadow:0 0 0 3px rgba(66,172,253,.45)}.lh-sb button{flex:none;border-radius:13px;background:var(--lhf);color:#fff;font-size:17px;font-weight:600;min-height:50px;padding:0 30px}
+.lh-hits{position:absolute;z-index:6;top:calc(100% + 8px);inset-inline:0;background:var(--sf);border:1px solid var(--lhl);border-radius:16px;box-shadow:0 18px 50px rgba(9,9,81,.22);padding:8px;display:flex;flex-direction:column}.lh-hits[hidden]{display:none}
+.lh-hits a{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:10px;color:var(--hd)}.lh-hits a:hover,.lh-hits a:focus-visible{background:var(--lhi)}.lh-hits b{font-size:16px;font-weight:600;line-height:1.5}.lh-hits span,.lh-hits p{font-size:14px;color:var(--lhx)}.lh-hits p{padding:10px 14px}
+.lh-card{display:flex;flex-direction:column;gap:14px;touch-action:pan-y}.lh-top{display:flex;align-items:center;gap:16px}.lh-top>b{font-size:clamp(50px,5vw,70px);line-height:1;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}.lh-top>div:not(.lh-nv){flex:1 1 0;min-width:0}.lh-top strong{display:block;font-size:19px;line-height:1.5;color:var(--hd)}.lh-top.g strong{font-size:23px;line-height:1.35}.lh-top span{display:block;font-size:15px;line-height:1.55;color:var(--lhx)}
+.lh-nv{display:flex;gap:6px;flex:none}.lh-nv button{width:46px;height:46px;border:1px solid var(--lhk);border-radius:13px;color:var(--hd);display:grid;place-items:center}.lh-nv .i{width:20px;height:20px;stroke-width:2.2}
+.lh-row{width:100%;min-height:44px;color:var(--hd);text-align:start;display:grid;grid-template-columns:104px minmax(0,1fr) 40px;align-items:center;gap:12px}.lh-row>span{font-size:16px;font-weight:600}.lh-row>b{font-size:17px;text-align:end;font-variant-numeric:tabular-nums}
+.lh-bar{display:block;height:10px;border-radius:10px;background:var(--lhbar)}.lh-bar>i{display:block;height:100%;border-radius:10px;background:var(--lhf)}.lh-brk .lh-bar,.lh-ex .lh-bar{height:8px}
+.lh-rows.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+.lh-ft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px}.lh-ft button:not(.lh-go){min-height:46px;font-size:16px;font-weight:600;color:var(--blue)}.lh-ft .bk{border:1px solid var(--lhk);border-radius:12px;padding:0 16px;color:var(--hd)!important}
+.lh-go{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:12px;background:var(--lhp);color:#fff;font-size:16px;font-weight:600}.lh-ft.g .lh-go{flex:1 1 0}html[data-theme=dark] .lh-go{background:var(--lhf)}
+.lh-brk>div{padding:7px 0;display:flex;flex-direction:column;gap:6px}.lh-brk span{display:flex;justify-content:space-between;gap:12px;font-size:15px;line-height:1.5;color:var(--hd)}
+.lh-smp a{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--lhl);color:var(--hd)}.lh-smp a>span{flex:1 1 0;min-width:0;padding:8px 0}.lh-smp b{display:block;font-size:15.5px;line-height:1.5;font-weight:600}.lh-smp small{font-size:14px;color:var(--lhx)}.lh-smp .i{width:18px;height:18px;color:var(--blue)}
+.lh-mbox{background:var(--lhi);border-radius:28px;padding:0 0 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden}.lh-mbox svg.mp{display:block;width:100%;height:auto;max-height:690px;direction:ltr;font-family:inherit}
+.mp .z{transition:transform .55s cubic-bezier(.22,.8,.25,1)}.mp .ol{fill:var(--mo)}.mp .p{stroke:var(--mw);stroke-linejoin:round;cursor:pointer;transition:fill .25s}.mp text{font-weight:600;stroke-linejoin:round;paint-order:stroke;pointer-events:none;text-anchor:middle}.mp .c{font-weight:700}.mp .h{fill:transparent;cursor:pointer}@media(hover:hover){.mp .p:hover{filter:brightness(.94)}.lh-row:hover,.lh-smp a:hover b{color:var(--blue)}.lh-more:hover{text-decoration:underline;text-underline-offset:5px}.lh-tile:hover{filter:brightness(.97)}}
+.mp .v0 .p{fill:var(--m0)}.mp .v1 .p{fill:var(--m1)}.mp .v2 .p{fill:var(--m2)}.mp .v3 .p{fill:var(--m3)}.mp .v4 .p{fill:var(--m4)}.mp .v5 .p{fill:var(--m5)}.mp .v6 .p{fill:var(--ms)}
+.mp text{fill:var(--mt)}.mp .v0 text{stroke:var(--m0)}.mp .v1 text{stroke:var(--m1)}.mp .v2 text{stroke:var(--m2)}.mp .v3 text{stroke:var(--m3)}.mp .v4 text{fill:var(--mh);stroke:var(--m4)}.mp .v5 text{fill:var(--mh);stroke:var(--m5)}.mp .v6 text{fill:var(--mst);stroke:var(--ms)}
+.lh-leg{display:flex;justify-content:center;align-items:center;gap:10px;font-size:14px;color:var(--lhx)}.lh-leg span:nth-child(2){display:flex;gap:2px}.lh-leg i{width:26px;height:10px;border-radius:3px}.lh-leg .k0{background:var(--m0)}.lh-leg .k1{background:var(--m1)}.lh-leg .k2{background:var(--m2)}.lh-leg .k3{background:var(--m3)}.lh-leg .k4{background:var(--m4)}.lh-leg .k5{background:var(--m5)}
+.lh-t>.lh-w{padding:24px 0 32px;display:flex;flex-direction:column;gap:18px}.lh-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 26px}.lh-tabs button{border-bottom:3px solid transparent;min-height:46px;padding:0 2px;font-size:18px;font-weight:500;color:var(--lhx)}.lh-tabs button[aria-pressed=true]{border-color:var(--lhf);font-weight:700;color:var(--hd)}.lh-tabs span{margin-inline-start:auto;font-size:15px;color:var(--lhx)}
+.lh-tiles{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px}.lh-tile{display:flex;flex-direction:column;gap:10px;min-height:134px;padding:16px 14px 14px;border-radius:16px;background:var(--lhi);color:var(--hd);text-align:start;transition:background .2s}.lh-tile .i{width:34px;height:34px;color:var(--blue);stroke-width:1.6}.lh-tile span{font-size:15px;line-height:1.45;font-weight:600;flex-grow:1}.lh-tile b{font-size:20px;line-height:1;color:var(--blue)}.lh-tile[aria-pressed=true]{background:var(--lhf);color:#fff}.lh-tile[aria-pressed=true] :is(.i,b){color:#fff}
+#lhSub{display:flex;flex-direction:column;gap:14px}#lhSub:empty{display:none}.lh-lv{display:flex;flex-direction:column;gap:8px;font-size:15px;color:var(--lhx)}.lh-chs{display:flex;flex-wrap:wrap;gap:8px}.lh-chs button{min-height:44px;border:1px solid var(--lhk);border-radius:12px;color:var(--hd);padding:8px 14px;font-size:15px;line-height:1.5;font-weight:600;text-align:start}.lh-chs button span{font-weight:500}.lh-chs button[aria-pressed=true]{background:var(--lhf);border-color:var(--lhf);color:#fff}
+/* الخدمات */
+.lh-flex{display:flex;flex-wrap:wrap;gap:20px}.lh-box{position:relative;overflow:hidden;min-width:0;border-radius:26px;padding:36px;display:flex;flex-direction:column;gap:14px;color:var(--hd)}.lh-box.n5{flex:5 1 380px}.lh-box.n7{flex:7 1 480px}.lh-box.row{flex-direction:row;flex-wrap:wrap;gap:26px 36px;align-items:center}.lh-box h3{font-size:30px;line-height:1.45;font-weight:700}
+.lh-box.navy{background:var(--lhp);color:#fff;gap:22px;justify-content:space-between}.lh-box.navy>*{position:relative}.lh-box.navy .lh-d{color:#D5DCFF;margin-top:10px}.lh-star{position:absolute!important;width:340px;height:340px;left:-110px;bottom:-120px;fill:#2323A0}.lh-box ol{list-style:none;display:flex;flex-direction:column;gap:14px;font-size:17px}.lh-box ol li{display:flex;align-items:center;gap:14px;line-height:1.6}.lh-box ol i{flex:none;width:34px;height:34px;border-radius:50%;background:#fff;color:#111182;display:grid;place-items:center;font-size:16px;font-weight:700;font-style:normal}
+.lh-box.band{background:var(--lhb)}.lh-box.ice{background:var(--lhi);align-items:stretch}.lh-box.line{border:2px solid var(--lhl);padding:34px}.lh-box.line .lh-more{margin-top:auto}.lh-big{width:44px!important;height:44px!important;color:var(--blue)}.lh-c1{flex:1 1 230px;min-width:0;display:flex;flex-direction:column;gap:12px}.lh-c1 .lh-more,.lh-c1 .lh-btn{margin-top:auto}.lh-c1 .lh-d{margin-bottom:8px}
+.lh-ex{flex:1 1 280px;min-width:0;background:var(--sf);border-radius:18px;padding:22px 22px 14px;box-shadow:0 20px 44px rgba(17,17,130,.16);display:flex;flex-direction:column;gap:14px}.lh-ex>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:17px}.lh-ex>div:first-child span,.lh-ex dt{font-size:14px;color:var(--lhx)}.lh-ex dl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:12px 0;border-top:1px solid var(--lhl)}.lh-ex dd{font-size:16px;font-weight:600;grid-row:2;text-align:start}.lh-ex dd[dir=ltr]{text-align:right}.lh-ex em{grid-area:1/2/3/3;font-style:normal;font-size:14px;font-weight:600;color:#8A4B00}.lh-ex em.ok{color:#0B6B4B}html[data-theme=dark] .lh-ex em{color:#E3B341}html[data-theme=dark] .lh-ex em.ok{color:#56D364}.lh-ex small{font-size:13px;color:var(--lhx)}
+.lh-docs{flex:1.5 1 300px;min-width:0}.lh-docs>span{display:block;font-size:15px;font-weight:600;color:var(--lhx);padding-bottom:10px}.lh-docs a{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--lhl);color:var(--hd)}.lh-docs .i{width:24px;height:24px;color:var(--blue)}.lh-docs b{display:block;font-size:16.5px;line-height:1.5;font-weight:600}.lh-docs small{font-size:14px;color:var(--lhx)}.lh-docs:empty{display:none}
+.lh-hd.sm{padding-top:20px;margin-bottom:-18px}.lh-plats{display:flex;flex-wrap:wrap;column-gap:44px}.lh-plats a{flex:1 1 360px;min-width:0;display:flex;align-items:flex-start;gap:16px;padding:22px 0;border-top:1px solid var(--lhl);color:var(--hd)}.lh-plats .i{width:28px;height:28px;color:var(--blue)}.lh-plats .i:last-child{width:18px;height:18px;color:var(--lhx);margin-top:5px}.lh-plats span{flex-grow:1;min-width:0}.lh-plats b{display:block;font-size:18px;line-height:1.5}.lh-plats small{font-size:15.5px;line-height:1.65;color:var(--lhx)}
+/* قصص الأثر */
+.lh-st{flex:1 1 250px;min-width:0;position:relative;overflow:hidden;background:var(--sf);border-radius:26px;padding:32px 30px 28px;display:flex;flex-direction:column;gap:14px;color:var(--hd)}.lh-st>*{position:relative}.lh-ct,.lh-og{font-size:15px;line-height:1.6;color:var(--lhx)}.lh-ct{font-weight:600}.lh-og{margin-top:auto}.lh-nm{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px;font-size:18px;font-weight:600}.lh-nm b{font-size:clamp(64px,6.2vw,88px);line-height:1;font-weight:700;color:var(--blue)}.lh-st h3{font-size:19px;line-height:1.5;font-weight:700;text-wrap:pretty}.lh-st p{font-size:16.5px;line-height:1.8;color:var(--lhx);max-width:34em;text-wrap:pretty}
+.lh-st.big{flex:1.7 1 420px;background:var(--lhf);color:#fff}.lh-st.big :is(.lh-ct,.lh-og,p){color:#E6ECFF}.lh-st.big .lh-nm{font-size:24px}.lh-st.big .lh-nm b{font-size:clamp(88px,11vw,158px);color:#fff}.lh-st.big h3{font-size:26px}.lh-st .lh-star{width:380px;height:380px;left:-120px;top:-130px;fill:#2E5FFF}
+/* المجلس وأثره */
+#lhImp{gap:52px;color:#fff}.lh-i1{display:flex;flex-wrap:wrap;gap:40px 64px;align-items:center}.lh-i1>div{flex:1.15 1 440px;min-width:0;display:flex;flex-direction:column;gap:18px}.lh-i1 .lh-h2{color:#fff}#lhImp :is(.lh-d,.lh-src,figcaption){color:#D5DCFF}.lh-i1 figure{flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:10px;font-size:14.5px}.lh-i1 img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:26px}.lh-hr{padding-top:14px;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 18px;font-size:21px;line-height:1.5;font-weight:600}.lh-hr b{font-size:clamp(88px,10vw,146px);line-height:1;color:#7FD6FF}.lh-hr span{max-width:9em}
+.lh-i2{display:flex;flex-wrap:wrap;gap:36px 56px}.lh-i2>div{flex:1 1 240px;min-width:0}.lh-i2 h3{font-size:19px;padding-bottom:14px}.lh-i2 p{display:flex;align-items:baseline;gap:16px;border-top:1px solid #3F3FAE;padding:13px 0;font-size:16.5px;color:#D5DCFF}.lh-i2 p b{flex:none;width:74px;font-size:32px;line-height:1.1;color:#fff}#lhImp .lh-more{color:#fff}#lhImp .lh-hd>div{display:flex;flex-wrap:wrap;gap:4px 32px}#lhImp .lh-hd{align-items:center}
+/* الأخبار */
+.lh-news{display:flex;flex-wrap:wrap;gap:36px 56px}.lh-lead{flex:1.25 1 460px;min-width:0;display:flex;flex-direction:column;gap:14px;color:var(--hd)}.lh-lead img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:26px;margin-bottom:6px}.lh-lead time{font-size:15px;color:var(--lhx)}.lh-lead h3{font-size:clamp(24px,2.4vw,32px);line-height:1.45;font-weight:700;text-wrap:pretty}
+.lh-nl{flex:1 1 380px;min-width:0}.lh-nl a{display:flex;flex-wrap:wrap;gap:4px 24px;padding:20px 0;border-top:1px solid var(--lhl)}.lh-nl span{flex:0 0 124px;font-size:15px;line-height:1.7;color:var(--lhx)}.lh-nl span b{display:block;font-weight:600;color:var(--blue)}.lh-nl h3{flex:1 1 220px;min-width:0;font-size:18.5px;line-height:1.6;font-weight:600;color:var(--hd);text-wrap:pretty}@media(hover:hover){.lh-nl a:hover h3,.lh-lead:hover h3{color:var(--blue)}}
+.lh-pt{padding-top:0}.lh-pt>.lh-w{border-top:1px solid var(--lhl);padding-top:56px;gap:34px}.lh-logos{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px 32px}.lh-logos img{width:auto;max-width:190px;height:62px;object-fit:contain}.lh-logos b{font-size:17px;color:var(--hd)}html[data-theme=dark] .lh-logos img{background:#fff;border-radius:14px;padding:8px 14px;height:70px}#lhPx{line-height:2}#lhPx:empty{display:none}
+/* التواصل في نسخة الإطلاق */
+html[data-ed=launch] #contact{background:var(--lhb);padding:84px 0 88px}html[data-ed=launch] #contact .head{display:none}html[data-ed=launch] #contact .reveal{opacity:1;transform:none}html[data-ed=launch] #contact .ctgrid{display:flex;flex-wrap:wrap;gap:44px 72px;align-items:flex-start}html[data-ed=launch] #contact .ctside{flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:28px}html[data-ed=launch] #contact .ctcards{display:block}
+html[data-ed=launch] #contact .cline:not([hidden]){display:flex;gap:16px;padding:16px 0;border:0;border-top:1px solid var(--lhk);border-radius:0;background:none;transform:none}html[data-ed=launch] #contact .cline .ic{background:none;width:24px;height:24px}html[data-ed=launch] #contact .cline small{font-size:14.5px;color:var(--lhx)!important}html[data-ed=launch] #contact .cline b{font-size:18px;font-weight:600;color:var(--hd);text-align:right}
+html[data-ed=launch] #ctForm{flex:1.3 1 460px;min-width:0;background:var(--sf);border:0;border-radius:26px!important;padding:clamp(22px,3vw,38px)!important;box-shadow:none}.lh-f{display:flex;flex-direction:column;gap:20px}.lh-tp{display:flex;flex-wrap:wrap;gap:8px}.lh-tp button{min-height:46px;padding:0 18px;border-radius:12px;background:var(--lhi);color:var(--hd);font-size:16px;font-weight:600}.lh-tp button[aria-checked=true]{background:var(--lhp);color:#fff}html[data-theme=dark] .lh-tp button[aria-checked=true]{background:var(--lhf)}
+.lh-fr{display:flex;flex-wrap:wrap;gap:18px}.lh-f label{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:6px;font-size:15.5px;font-weight:600;color:var(--hd)}.lh-f :is(input,textarea){width:100%;border:1px solid var(--lhk);border-radius:12px;background:var(--sf);font-size:17px;font-weight:400;color:var(--hd);padding:13px 16px;min-height:52px}.lh-f textarea{min-height:128px;resize:vertical;line-height:1.7}.lh-f :is(input,textarea):focus-visible{outline:3px solid var(--sky);outline-offset:1px}.lh-fe{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;font-size:15px;color:var(--lhx)}.lh-fe .lh-btn{padding:0 34px}.lh-fe .lh-btn:disabled{opacity:.6}.lh-f .hpot{position:absolute;inset-inline-start:-9999px;width:1px;height:1px;min-height:0;padding:0;border:0}.lh-f .cferr{min-height:0;margin:0}.lh-f .cferr:empty{display:none}.lh-f .lh-more{font-size:15.5px}
+/* الترويسة والتذييل */
+html[data-ed=launch] header.top.solid{background:var(--sf);backdrop-filter:none;box-shadow:0 1px 0 var(--lhl)}html[data-ed=launch] header.top .bar{gap:12px 36px}html[data-ed=launch] header.top nav{margin-inline-start:0;margin-inline-end:auto;gap:4px 28px}html[data-ed=launch] header.top nav a{font-size:16px;color:var(--hd);padding:12px 0;border-radius:0;background:none}html[data-ed=launch] header.top nav a:is(:hover,.on){color:var(--blue);background:none}html[data-ed=launch] header.top nav a.on{font-weight:700}html[data-ed=launch] header.top .logo img{height:50px}html[data-ed=launch] header.top .bar>.a11yb{color:var(--hd);width:46px;height:46px}
+.lh-rep{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:12px;background:var(--lhp);color:#fff;font-size:16px;font-weight:600;white-space:nowrap}html[data-theme=dark] .lh-rep{background:var(--lhf)}.lh-rep2{display:none!important}
+html[data-ed=launch] footer{background:#090951;color:#D5DCFF;padding:60px 0 32px;font-size:16px}html[data-ed=launch][data-theme=dark] footer{background:#010409}.lh-fg{display:flex;flex-wrap:wrap;gap:36px 48px;padding-bottom:36px}.lh-fg>div{flex:1 1 160px;min-width:0}.lh-fg>div:first-child{flex:2 1 300px}.lh-fg p{max-width:26em;line-height:1.8;margin-top:16px}.lh-fg h2{font-size:17px;color:#fff;padding-bottom:8px}.lh-fg a{display:block;padding:9px 0;line-height:1.5}.lh-fg a:hover{color:#fff}.lh-fg img{height:60px}html[data-ed=launch] .fbot{border-color:#2B2B86;font-size:15px;color:#D5DCFF}
+@media(max-width:1240px) and (min-width:1101px){html[data-ed=launch] header.top .bar{column-gap:20px}html[data-ed=launch] header.top nav{column-gap:20px}html[data-ed=launch] header.top nav a{font-size:15.5px}}
+@media(max-width:1100px){html[data-ed=launch] header.top nav{gap:0}html[data-ed=launch] header.top nav.open{inset-inline:24px;padding:10px 20px;border-radius:18px;border:1px solid var(--lhl)}html[data-ed=launch] header.top nav.open a{padding:12px 0;border-bottom:1px solid var(--lhl);font-weight:600}html[data-ed=launch] header.top nav.open a:last-of-type{border:0}html[data-ed=launch] header.top .bar{gap:8px}.lh-rep{margin-inline-start:auto}html[data-ed=launch] .burger{margin:0;width:48px;height:46px;border:1px solid var(--lhk);border-radius:12px;display:grid;place-items:center}
+.lh-tiles{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:136px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x proximity}.lh-tile{scroll-snap-align:start}.lh .lh-tile:focus-visible{outline-offset:-4px}
+.lh-hero{grid-template-columns:24px minmax(0,1fr) 24px;grid-template-rows:none}.lh-a{grid-area:1/2;padding:36px 0 8px}.lh-t{grid-area:2/1/3/4}.lh-m{grid-area:3/2;padding:0}.lh-r{grid-area:4/2;padding-bottom:12px}.lh-mbox svg.mp{max-height:640px}.lh-card{position:relative;margin:14px auto 0;max-width:680px}}
+@media(max-width:700px){html[data-ed=launch] body:not(.inadmin) .wrap,.lh-w{width:calc(100% - 40px)}.lh-sec{padding:64px 0}.lh-pt{padding-top:0}.lh-hero{grid-template-columns:16px minmax(0,1fr) 16px}.lh-a{padding-inline:4px}.lh-mbox{padding:0 0 46px;border-radius:24px}.lh-mbox svg.mp{max-height:400px}.lh-tiles{grid-auto-columns:max-content;gap:8px}.lh-tile{flex-direction:row;align-items:center;min-height:50px;padding:0 14px;gap:8px;white-space:nowrap}.lh-tile .i{width:24px;height:24px}.lh-tile b{font-size:16px}.lh-tabs span{display:none}.lh-chs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;margin-bottom:-6px}.lh-chs>*{flex:none;max-width:290px}.lh .lh-chs>:focus-visible{outline-offset:-3px}.lh-t>.lh-w{padding:14px 0 18px;gap:12px}.lh-card{margin-top:-32px;background:var(--sf);border:1px solid var(--lhl);border-radius:22px;padding:18px 18px 20px;box-shadow:0 10px 34px rgba(17,17,130,.16)}.lh-rows.two{display:block}.lh-sb button{padding:0 22px}.lh-box{padding:28px 24px}.lh-box h3{font-size:26px}.lh-logos{display:grid;grid-template-columns:1fr 1fr;justify-items:center}.lh-fg{gap:28px 24px}.lh-fg>div{flex:1 1 40%}.lh-fg>div:first-child{flex-basis:100%}.lh-logos img{max-width:100%}.lh-st{padding:28px 24px}html[data-ed=launch] #contact{padding:64px 0}html[data-ed=launch] header.top nav.open{inset-inline:16px}html[data-ed=launch] header.top .logo img{height:42px}}
+@media(max-width:440px){.lh-rep{display:none}html[data-ed=launch] header.top nav.open .lh-rep2{display:block!important;color:var(--blue)}html[data-ed=launch] header.top .bar>.a11yb{margin-inline-start:auto}}
 </style>
 </head>
 <body>
@@ -3694,17 +3759,18 @@ html[data-theme=dark] .a11yt i{background:#30363D}
       <img class="d" src="{{logo_dark}}" alt="مجلس الجمعيات الأهلية بعسير">
     </a>
     <nav id="nav">
-      <a href="#/" data-r="home">الرئيسية</a>
-      <a href="#/directory" data-r="directory" data-launch>دليل الجمعيات</a><a href="#/about" data-r="about" data-launch>عن المجلس</a><a href="#/news" data-r="news" data-g="read stories" data-launch>الأخبار</a><a href="#/library" data-r="library" data-launch>المكتبة المعرفية</a>
+      <a href="#/" data-r="home" data-lab>الرئيسية</a>
+      <a href="#/directory" data-r="directory" data-g="assoc" data-launch>دليل الجمعيات</a><a href="#/services" data-r="-" data-launch>الخدمات</a><a href="#/stories" data-r="stories" data-launch>قصص الأثر</a><a href="#/news" data-r="news" data-g="read" data-launch>الأخبار</a><a href="#/library" data-r="library" data-launch>المكتبة المعرفية</a><a href="#/about" data-r="about" data-launch>عن المجلس</a><a href="#/contact" class="lh-rep2" data-r="-" data-launch onclick="event.preventDefault();askUpdate('')">تمثّل جمعية؟ حدّث بياناتها</a>
       <div class="ndd" data-lab data-g="about"><button type="button" class="ndt" aria-expanded="false">المجلس<svg class="i ndc" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><div class="ndm"><a href="#/about" data-r="about"><b>عن المجلس</b><small>الرؤية والرسالة والأدوار</small></a><a href="#/governance" data-r="-"><b>الحوكمة</b><small>الأنظمة واللوائح واللجان</small></a><a href="#/board" data-r="-"><b>مجلس الإدارة</b><small>أعضاء المجلس ودوراته</small></a></div></div>
       <a href="#/directory" data-r="directory" data-lab>دليل الجمعيات</a>
       <div class="ndd" data-lab data-g="news stories read"><button type="button" class="ndt" aria-expanded="false">المركز الإعلامي<svg class="i ndc" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><div class="ndm"><a href="#/news" data-r="news"><b>الأخبار والفعاليات</b><small>آخر أخبار المجلس وملتقياته</small></a><a href="#/news/agree" data-r="-"><b>الاتفاقيات والشراكات</b><small>مذكرات التفاهم والجهات الشريكة</small></a><a href="#/stories" data-r="stories"><b>تجارب مميزة</b><small>قصص أثر من جمعيات المنطقة</small></a></div></div>
       <div class="ndd" data-lab data-g="consult communities pro library"><button type="button" class="ndt" aria-expanded="false">الخدمات<svg class="i ndc" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><div class="ndm"><a href="#/consult" data-r="consult"><b>الاستشارات</b><small>احجز جلسة مع مستشار متخصص</small></a><a href="#/pro" data-r="pro"><b>تطوّع بخبرتك</b><small>خبراء يدعمون الجمعيات تطوعاً</small></a><a href="#/communities" data-r="communities"><b>المجتمعات المهنية</b><small>شبكات المحاسبين والمدراء والمختصين</small></a><a href="#/library" data-r="library"><b>المكتبة المعرفية</b><small>الأنظمة واللوائح والأدلة للجمعيات</small></a><a href="#/found" data-r="-"><b>تأسيس جمعية</b><small>نساعدك في خطوات التأسيس</small></a></div></div>
-      <a href="#/contact" data-r="contact">تواصل معنا</a>
+      <a href="#/contact" data-r="contact" data-lab>تواصل معنا</a>
       <div class="nacts" data-lab><a href="#/consult" class="btn p">احجز استشارة</a><a href="#/portal" class="btn o" onclick="event.preventDefault();$('#nav').classList.remove('open');onScroll();openPortal()">دخول الجمعيات</a></div>
     </nav>
     <button class="cta2" data-lab onclick="openPortal()"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>دخول الجمعيات</button>
     <a href="#/consult" class="cta" data-lab>احجز استشارة</a>
+    <button type="button" class="lh-rep" data-launch onclick="askUpdate('')">تمثّل جمعية؟</button>
     <button class="a11yb" type="button" aria-label="أدوات إمكانية الوصول" aria-haspopup="dialog" aria-expanded="false" title="إمكانية الوصول" onclick="a11yOpen(this)"><svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px"><circle cx="12" cy="4.5" r="1.8"/><path d="M5 8.5c2.3.7 4.6 1 7 1s4.7-.3 7-1M12 9.5v4.2M9 21l3-7.3 3 7.3"/></svg></button>
     <button class="burger" id="burger" aria-label="القائمة"><svg class="i" style="width:28px;height:28px" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
   </div>
@@ -3712,6 +3778,37 @@ html[data-theme=dark] .a11yt i{background:#30363D}
 
 <main id="main">
 <div class="page" data-page="home">
+<!-- ============ الصفحة الرئيسية لنسخة الإطلاق: التصميم المعتمد (ديسمبر 2026) ببيانات حية ============ -->
+<div class="lh" id="lhome" data-launch>
+<section class="lh-hero" aria-label="ابحث عن جمعية">
+  <div class="lh-a">
+    <h1>معًا نصنع قطاعًا أهليًا أكثر أثرًا في عسير</h1>
+    <p class="lh-d lg">ابحث عن جمعية، واعرف مجالها ومحافظتها، وتواصل معها عبر المجلس.</p>
+    <form class="lh-s" id="lhForm" role="search"><div class="lh-sb"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><label class="lh-sr" for="lhQ">ابحث باسم الجمعية أو رقم الترخيص</label><input id="lhQ" type="search" autocomplete="off" placeholder="اسم الجمعية أو رقم الترخيص" aria-controls="lhHits"><button type="submit">بحث</button></div><div class="lh-hits" id="lhHits" hidden></div></form>
+  </div>
+  <div class="lh-r"><div class="lh-card" id="lhCard"></div></div>
+  <div class="lh-m"><div class="lh-mbox"><div id="lhMap"></div><div class="lh-leg" id="lhLeg"></div></div></div>
+  <div class="lh-t"><div class="lh-w"><div class="lh-tabs" role="group" aria-label="طريقة التصنيف" id="lhTabs"><button type="button" data-lt="f" aria-pressed="true">التصنيف</button><button type="button" data-lt="s" aria-pressed="false">الجهة المشرفة</button><span id="lhHint"></span></div><div class="lh-tiles" id="lhTiles"></div><div id="lhSub"></div></div></div>
+</section>
+<section class="lh-sec" id="lhServ"><div class="lh-w">
+  <h2 class="lh-h2">خدمات جاهزة لك الآن</h2>
+  <div class="lh-flex">
+    <article class="lh-box navy n5"><svg class="lh-star" viewBox="0 0 200 200" aria-hidden="true"><use href="#lhStar"/></svg><div><h3>تأسيس جمعية</h3><p class="lh-d">يرافقك فريق المجلس من الفكرة إلى التسجيل.</p></div><ol><li><i>1</i>اختيار المجال المناسب لفكرتك</li><li><i>2</i>فهم المتطلبات والأنظمة</li><li><i>3</i>تجهيز ملف التأسيس</li></ol><button type="button" class="lh-btn wh" onclick="openFounding()">اطلب المساعدة <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></article>
+    <article class="lh-box band n7 row"><div class="lh-c1"><h3>تحديث بيانات جمعيتك</h3><p class="lh-d">اطلب رابطًا خاصًا بجمعيتك، راجع بياناتها المنشورة، وأكّدها أو صحّحها. بلا حساب ولا كلمة مرور.</p><button type="button" class="lh-btn b" onclick="askUpdate('')">اطلب رابط التحديث <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></div>
+      <div class="lh-ex" aria-hidden="true"><div><b>البيانات الأساسية</b><span>9 من 12</span></div><i class="lh-bar"><i style="width:75%"></i></i><dl><div><dt>رقم الترخيص</dt><dd>مسجّل</dd><em class="ok">مؤكد</em></div><div><dt>البريد الرسمي</dt><dd dir="ltr">info@example.org</dd><em class="ok">مؤكد</em></div><div><dt>ممثل البيانات</dt><dd>يحدده رئيس الجمعية</dd><em>ينتظر التأكيد</em></div></dl><small>مثال توضيحي</small></div></article>
+    <article class="lh-box ice n7 row"><div class="lh-c1"><h3>المكتبة المعرفية</h3><p class="lh-d" id="lhKbT">الأنظمة واللوائح والأدلة التي تحتاجها الجمعية، وكل منها يفتح على مصدره.</p><a class="lh-more" href="#/library">تصفّح المكتبة <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a></div><div class="lh-docs" id="lhKb"></div></article>
+    <article class="lh-box line n5"><svg class="i lh-big" viewBox="0 0 24 24" aria-hidden="true"><path d="m11 17 2 2a1.4 1.4 0 0 0 2-2M14 16l2 2a1.4 1.4 0 0 0 2-2l-4-4 2-2 2.5.6L21 9V4l-3 1-3-1-3.5 2.5L8 10a1.4 1.4 0 0 0 2 2l2-1.5M3 4v10h2l4 4a1.4 1.4 0 0 0 2-2"/></svg><h3>شراكة أو دعم</h3><p class="lh-d">جهة مانحة أو شركة تريد دعم جمعيات المنطقة أو التعاون معها؟ نوصلك بما يناسب هدفك.</p><button type="button" class="lh-more" onclick="lhTopic('partner')">ابدأ الحديث معنا <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></article>
+  </div>
+  <div class="lh-hd sm"><h3 class="lh-h3">أدوات وطنية من مجلس الجمعيات الأهلية</h3><a class="lh-more" href="https://ccsa.org.sa/#eserv" target="_blank" rel="noopener">كل الخدمات في ccsa.org.sa</a></div>
+  <div class="lh-plats" id="lhPlats"></div>
+</div></section>
+<section class="lh-sec band" id="lhStories"><div class="lh-w"><div class="lh-hd"><h2 class="lh-h2">قصص أثر من جمعيات عسير</h2><a class="lh-more" href="#/stories">كل القصص <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a></div><div class="lh-flex" id="lhStG"></div><p class="lh-src" id="lhStS"></p></div></section>
+<section class="lh-sec navy" id="lhImpact"><div class="lh-w" id="lhImp"></div></section>
+<section class="lh-sec" id="lhNews"><div class="lh-w"><div class="lh-hd"><h2 class="lh-h2">أخبار المجلس وفعالياته</h2><a class="lh-more" href="#/news">كل الأخبار <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a></div><div class="lh-news" id="lhNw"></div></div></section>
+<section class="lh-sec lh-pt" id="lhPart"><div class="lh-w"><div class="lh-hd"><h2 class="lh-h2">شركاء الأثر</h2><a class="lh-more" href="#/partners">كل الشركاء <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a></div><div class="lh-logos" id="lhPl"></div><p class="lh-d" id="lhPx"></p></div></section>
+<svg width="0" height="0" class="lh-def" aria-hidden="true"><defs><g id="lhStar"><rect x="86" y="4" width="28" height="78" rx="14"/><rect x="86" y="118" width="28" height="78" rx="14"/><rect x="86" y="4" width="28" height="78" rx="14" transform="rotate(60 100 100)"/><rect x="86" y="4" width="28" height="78" rx="14" transform="rotate(-60 100 100)"/><rect x="86" y="4" width="28" height="78" rx="14" transform="rotate(120 100 100)"/><rect x="86" y="4" width="28" height="78" rx="14" transform="rotate(-120 100 100)"/></g></defs></svg>
+</div>
+<div data-lab>
 <!-- ============ HERO (search + interactive map) ============ -->
 <div class="hero hero2" id="home">
   <div class="motif" aria-hidden="true"></div>
@@ -3741,23 +3838,6 @@ html[data-theme=dark] .a11yt i{background:#30363D}
   </div>
 </section>
 
-<!-- ============ نسخة الإطلاق: المجلس وأثره في قسم واحد، ثم الخدمات الجاهزة ============ -->
-<section class="h-impact dark" id="hCouncil" data-launch>
-  <div class="motif tr" aria-hidden="true"></div>
-  <div class="wrap hco reveal">
-    <div><span class="eyebrow" style="color:#8FD0FF">عن المجلس</span><h2>نمثّل جمعيات عسير، وننسّق جهودها، ونمكّنها</h2><p>مجلس الجمعيات الأهلية بمنطقة عسير مجلس فرعي مسجَّل لدى المركز الوطني لتنمية القطاع غير الربحي، يمثّل جمعيات المنطقة أمام الجهات، وينسّق بينها، ويبني قدراتها.</p><a class="btn g" href="#/about">تعرّف على المجلس ومجلس إدارته <svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a></div>
-    <div class="hcn" id="hcNums"></div>
-  </div>
-</section>
-<section class="h-serv" data-launch>
-  <div class="wrap">
-    <div class="head reveal"><div><span class="eyebrow">خدمات المجلس</span><h2>كيف نساعدك اليوم</h2></div></div>
-    <div class="hsv reveal">
-      <button type="button" onclick="openFounding()"><svg class="i" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg><b>المساعدة في تأسيس جمعية</b><p>أخبرنا عن فكرتك، ويرشدك فريق المجلس إلى المجال المناسب ومتطلبات التأسيس، ويعرّفك بجمعيات مماثلة.</p><em>اطلب المساعدة ←</em></button>
-      <a href="#/library"><svg class="i" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h14"/></svg><b>المكتبة المعرفية</b><p>الأنظمة واللوائح والقواعد والأدلة التي تحتاجها الجمعية في تأسيسها وعملها اليومي، في مكان واحد.</p><em>تصفّح المكتبة ←</em></a>
-    </div>
-  </div>
-</section>
 <!-- ============ COUNCIL + SERVICES ============ -->
 <section class="h-srv2 soft" data-lab>
   <div class="wrap">
@@ -3812,12 +3892,13 @@ html[data-theme=dark] .a11yt i{background:#30363D}
     <div class="plats reveal" id="plats"></div>
   </div>
 </section>
+</div>
 <!-- ============ CONTACT ============ -->
 <section id="contact" class="ctx">
   <div class="wrap">
     <div class="head reveal"><div><span class="eyebrow">تواصل معنا</span><h2>نسعد بخدمة جمعيات المنطقة وأهلها</h2><p class="hsub">اختر موضوع رسالتك لتصل إلى الفريق المختص مباشرة.</p></div></div>
     <div class="ctgrid reveal">
-      <div class="ctside">
+      <div class="ctside"><h2 class="lh-h2" data-launch>نسعد بخدمة جمعيات المنطقة وأهلها</h2>
         <div class="ctfound" data-lab>
           <span class="ctfic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/></svg></span>
           <div><b>تفكّر في تأسيس جمعية؟</b><p>يرافقك فريق المجلس من الفكرة إلى التسجيل: اختيار المجال، وفهم المتطلبات، وتجهيز ملف التأسيس.</p></div>
@@ -4038,11 +4119,17 @@ html[data-theme=dark] .a11yt i{background:#30363D}
 
 <footer>
   <div class="wrap">
-    <div class="fgrid">
+    <div class="lh-fg" data-launch>
+      <div><img src="{{logo_white}}" alt="مجلس الجمعيات الأهلية بعسير"><p>المجلس الفرعي للجمعيات الأهلية بمنطقة عسير، مسجّل لدى المركز الوطني لتنمية القطاع غير الربحي.</p></div>
+      <div><h2>الجمعيات</h2><a href="#/directory">دليل الجمعيات</a><a href="#/stories">قصص الأثر</a><a href="#/contact" onclick="event.preventDefault();askUpdate('')">تحديث بيانات جمعية</a><a href="#/found">تأسيس جمعية</a></div>
+      <div><h2>المجلس</h2><a href="#/about">عن المجلس</a><a href="#/governance">الحوكمة والتقارير</a><a href="#/news">الأخبار والفعاليات</a><a href="#/brand">الهوية والشعار</a><a href="#/contact">تواصل معنا</a></div>
+      <div><h2>مراجع</h2><a href="#/library">المكتبة المعرفية</a><a href="#/privacy">سياسة الخصوصية</a><a href="#/accessibility">بيان إمكانية الوصول</a><a data-gap-wrap="x" data-gap-href="https://x.com/" href="#" target="_blank" rel="noopener">حساب المجلس على X</a></div>
+    </div>
+    <div class="fgrid" data-lab>
       <div><img src="{{logo_white}}" alt="" style="height:52px;margin-bottom:14px"><p>المجلس الفرعي للجمعيات الأهلية بمنطقة عسير — مسجَّل لدى المركز الوطني لتنمية القطاع غير الربحي.</p></div>
       <div><h2 class="fh5">المجلس</h2><ul><li><a href="#/about">عن المجلس</a></li><li><a href="#/library">المكتبة المعرفية</a></li><li><a href="#/accessibility">بيان إمكانية الوصول</a></li><li><a href="#/privacy">سياسة الخصوصية</a></li><li><a href="#/governance">الحوكمة</a></li><li><a href="#/news">الأخبار</a></li><li><a href="#/stories">تجارب مميزة</a></li></ul></div>
       <div><h2 class="fh5">الخدمات</h2><ul><li><a href="#/directory">دليل الجمعيات</a></li><li data-lab><a href="#/consult">الاستشارات</a></li><li data-lab><a href="#/pro">تطوّع بخبرتك</a></li><li data-lab><a href="#/communities">المجتمعات والفعاليات</a></li><li><a href="#/found">المساعدة في تأسيس جمعية</a></li><li><a href="#/brand">الهوية والشعار</a></li><li><a href="#/contact">تواصل معنا</a></li></ul></div>
-      <div><h2 class="fh5">روابط</h2><ul><li><a href="https://ccsa.org.sa" target="_blank" rel="noopener">مجلس الجمعيات الأهلية</a></li><li data-launch><a href="https://ccsa.org.sa/#eserv" target="_blank" rel="noopener">خدمات المجلس الرئيسي</a></li><li><a data-gap-href="mailto:" data-gap="email" href="#" style="direction:ltr;display:inline-block"></a></li><li data-gap-wrap="phone"><a data-gap-href="tel:" data-gap="phone" href="#" style="direction:ltr;display:inline-block"></a></li></ul></div>
+      <div><h2 class="fh5">روابط</h2><ul><li><a href="https://ccsa.org.sa" target="_blank" rel="noopener">مجلس الجمعيات الأهلية</a></li><li><a data-gap-href="mailto:" data-gap="email" href="#" style="direction:ltr;display:inline-block"></a></li><li data-gap-wrap="phone"><a data-gap-href="tel:" data-gap="phone" href="#" style="direction:ltr;display:inline-block"></a></li></ul></div>
     </div>
     <div class="fbot"><span>© 2026 مجلس الجمعيات الأهلية بمنطقة عسير</span><div class="thseg" id="thm" role="radiogroup" aria-label="نمط العرض"><button role="radio" data-p="light" title="فاتح"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>فاتح</span></button><button role="radio" data-p="dark" title="داكن"><svg class="i" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span>داكن</span></button><button role="radio" data-p="system" title="حسب الجهاز"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>تلقائي</span></button></div><span data-lab>نموذج أولي للعرض — النسخة 1.20</span></div>
   </div>
@@ -4071,7 +4158,7 @@ const EDITION=/*@EDITION*/null/*@END*/;
 const edOff=(k,v)=>!!(EDITION&&(EDITION[k]||[]).includes(v));
 /* المنصة السابقة على /lab: رابط محفوظ لقسم لم يُنقل بعد يُفتح فيها للفريق */
 const ATLAB=/^\/lab\/?$/.test(location.pathname),toLab=()=>{if(!(EDITION&&EDITION.lab&&typeof SESSION!='undefined'&&SESSION))return false;location.replace(EDITION.lab+location.hash);return true};
-if(EDITION){document.documentElement.dataset.ed=EDITION.ed;const q=s=>document.querySelector(s);q('#hCouncil').before(q('#hNews'));q('#board').after(q('#hPartners'));
+if(EDITION){document.documentElement.dataset.ed=EDITION.ed;const q=s=>document.querySelector(s);q('#board').after(q('#hPartners'));
  /* روابط داخل اللوحة تشير لوحدات المختبر */const st=document.createElement('style');st.textContent=EDITION.mods.map(m=>`[onclick^="goMod('${m}'"]`).join(',')+'{display:none!important}';document.head.append(st)}
 if(ATLAB)document.body.insertAdjacentHTML('beforeend','<a class="labpill" href="/">أنت في المنصة السابقة · <b>فتح الجديدة</b></a>');
 const SHARED={asirPro:1,asirRoadmap:1,asirFieldPol:1,asirPolicies:1,asirTerms:1,asirDocs:1,asirComms:1,asirCommMem:1,asirEvents:1,asirProjects:1,asirCamps:1,asirCtypes:1,asirTrouble:1,asirRpSnaps:1,asirContent:1,asirGaps:1,asirSegNotes:1,asirDec:1,asirDecX:1,asirAPart:1,asirPartners:1,asirBoard2:1,asirImpact:1,asirLaunchOff:1,asirPlan:1,asirSubc:1,asirLists:1,asirSijam:1};
@@ -4411,11 +4498,11 @@ function showCard(g){const s=ST[g],mx=s.top[0]?s.top[0][1]:1;
 function renderXgov(){$('#xgov').style.display=EXTRA.length?'':'none';if(!EXTRA.length)return;$('#xgov').innerHTML='<span>لم تُرسم حدودها بعد (بانتظار طبقة الحدود الرسمية):</span>'+EXTRA.map(g=>`<button data-g="${g}" class="${selGov==g?'on':''}">${g} <b>${ST[g].n}</b></button>`).join('')}
 $('#xgov').onclick=e=>{const b=e.target.closest('button');if(b)dfToggle('gov',b.dataset.g)};
 let shown=innerWidth<680?12:40;
-const norm=t=>t.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ـ/g,'');
+const norm=t=>String(t||'').replace(/[\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ـ/g,'');
 function renderList(keep){
  if(!keep)shown=innerWidth<680?12:40;
  const q=norm($('#q').value.trim());
- const L=sortL(assoc.filter(a=>(!selGov||a.gov==selGov)&&match(a)&&(!q||a.lic==q||norm(a.n).includes(q)||norm(a.gov).includes(q)||norm(a.s1+' '+a.s2).includes(q))));
+ const L=sortL(assoc.filter(a=>(!selGov||a.gov==selGov)&&match(a)&&(!q||a.lic==q||norm((a.sh||'')+' '+a.n).includes(q)||norm(a.gov).includes(q)||norm(a.s1+' '+a.s2).includes(q))));
  $('#govLabel').innerHTML=(selGov?`محافظة <b style="color:#fff">${selGov}</b>`:'كل المحافظات')+` · ${L.length} جمعية`+(anyF()?' <span style="color:var(--sky)">(مع الفلاتر)</span>':'');
  $('#clearGov').style.display=selGov?'':'none';
  $('#list').innerHTML=L.length?L.slice(0,shown).map(a=>`<button class="as" data-id="${a.id}" data-gov="${a.gov}"><span class="lg${LOGO[a.id]?' hl':''}" style="background:${LOGO[a.id]?'#fff':'var(--tile)'};color:var(--tilefg)">${lgIn(a,20)}</span><span><b>${a.n}</b><small>${a.gov} · ${a.grp}</small></span><span class="tag">ترخيص ${a.lic}</span></button>`).join('')+(L.length>shown?`<button class="more" id="more">عرض المزيد (${L.length-shown} متبقية)</button>`:''):'<div class="empty">لا توجد نتائج مطابقة</div>';
@@ -4433,7 +4520,7 @@ const VIEWS=[['table','قائمة','file'],['cards','بطاقات','grid']];
 var DV='table',altShown=60,tSort={k:'n',d:1};
 // schematic tile layout of the 19 governorates (row,col: north→south, west→east). Approximate, not to scale.
 /*@adm*/const TILE={'الأمواه':[0,2],'بيشة':[0,3],'بلقرن':[1,0],'النماص':[1,1],'تنومة':[1,2],'تثليث':[1,4],'طريب':[1,5],'المجاردة':[2,0],'بارق':[2,1],'أبها':[2,2],'خميس مشيط':[2,3],'محايل عسير':[3,0],'رجال ألمع':[3,1],'أحد رفيدة':[3,3],'سراة عبيدة':[3,4],'الفرشة':[3,5],'البرك':[4,0],'ظهران الجنوب':[4,4],'الحرجة':[4,5]};/*@/adm*/
-const altRows=()=>{const q=norm(($('#q2')||{value:''}).value.trim());return assoc.filter(a=>rowOk(a)&&(!q||a.lic==q||norm(a.n).includes(q)||norm(a.gov).includes(q)||norm(a.s1+' '+a.s2).includes(q)))};
+const altRows=()=>{const q=norm(($('#q2')||{value:''}).value.trim());return assoc.filter(a=>rowOk(a)&&(!q||a.lic==q||norm((a.sh||'')+' '+a.n).includes(q)||norm(a.gov).includes(q)||norm(a.s1+' '+a.s2).includes(q)))};
 function renderVtabs(){$('#vtabs').innerHTML=VIEWS.map(v=>`<button type="button" class="${DV==v[0]?'on':''}" aria-pressed="${DV==v[0]}" data-v="${v[0]}" title="${v[1]}">${I(P[v[2]],'width:16px;height:16px')}<span>${v[1]}</span></button>`).join('')}
 function setDV(v){if(v=='map'){setMap(true);v='table'}DV=v;altShown=60;renderVtabs();renderAlt()}
 function renderAlt(){if(!DV||DV=='map'||!$('#altView'))return;const L=altRows(),B=$('#altBody');
@@ -4633,7 +4720,7 @@ const CT0=(()=>{let raw=null;try{raw=localStorage.getItem('asirContent')}catch(e
 var CT=CT0.items,CT_BAR=CT0.bar;CT_DEL=CT0.del;
 /* شريط الإعلان أعلى الرئيسية: يُحفظ مع المحتوى فيراه الزائر، ويختفي وحده بعد تاريخ الانتهاء */
 const barLive=b=>!!(b&&b.on&&String(b.text||'').trim()&&(!b.until||b.until>=dayISO()));
-function barRender(){const h=$('.hero .in');if(!h)return;let b=$('#annbar');if(!barLive(CT_BAR)){b&&b.remove();return}
+function barRender(){const h=$(EDITION?'#lhome .lh-a':'.hero .in');if(!h)return;let b=$('#annbar');if(!barLive(CT_BAR)){b&&b.remove();return}
  if(!b){b=document.createElement('div');b.id='annbar';b.className='annbar';h.insertBefore(b,h.firstChild)}
  const u=/^(https?:\/\/|#\/)/.test(CT_BAR.url||'')?CT_BAR.url:'';b.innerHTML=`${I(P.mega,'width:18px;height:18px;flex:none')}<span>${esc(CT_BAR.text)}</span>${u?`<a href="${esc(u)}" ${u[0]=='#'?'':'target="_blank" rel="noopener"'}>التفاصيل ←</a>`:''}`}
 /*@adm*/var AGREES=[];/*@/adm*/
@@ -4662,7 +4749,7 @@ function ctMerge(b,m,t){const by=L=>new Map(L.map(x=>[x.id,x])),B=by(b.items),M=
  const rest=[...out.keys()].filter(id=>!pos.has(id)),items=[...copies,...rest.map(id=>out.get(id)),...ord.filter(id=>out.has(id)).map(id=>out.get(id))];
  return {items,del:[...new Set([...(m.del||[]),...(t.del||[])])].filter(id=>!out.has(id)),bar:ctEq(m.bar,b.bar)?t.bar:m.bar,copies:copies.length}}
 SYNC.merge.asirContent=(mine,theirs)=>{const m=JSON.parse(mine),r=ctMerge(CT_BASE,{items:m.items,del:m.del||[],bar:m.bar},ctRead(theirs));CT_BASE=ctCl(ctRead(theirs));CT=r.items;CT_DEL=r.del;CT_BAR=r.bar||CT_BAR;ctPaint();setTimeout(()=>toast(r.copies?'حفظ عضو آخر تعديلاً على العنصر نفسه. بقيت نسخته، وحُفظت نسختك مسودة باسم «(نسختي)».':'دُمج تعديلك مع تعديل عضو آخر'),600);return ctRaw()};
-function ctPaint(){ctApply();syncNews();renderStories();typeof renderEvents=='function'&&renderEvents();barRender();if(curPg=='read')renderRead(curPath.split('/')[1])}
+function ctPaint(){ctApply();syncNews();renderStories();typeof renderEvents=='function'&&renderEvents();lhContent();barRender();if(curPg=='read')renderRead(curPath.split('/')[1])}
 /* لا رسالة نجاح قبل تأكيد قاعدة البيانات. عند الرفض النهائي يعود المحتوى إلى آخر نسخة محفوظة */
 async function ctSave(msg){SET('asirContent',ctRaw());ctPaint();const r=await syncResult('asirContent');
  if(r.ok)msg&&toast(msg);else if(r.held)toast(r.msg,1);else{CT=ctCl(CT_BASE.items);CT_DEL=[...CT_BASE.del];CT_BAR=ctCl(CT_BASE.bar);try{localStorage.setItem('asirContent',ctRaw())}catch(e){}ctPaint()}
@@ -4754,7 +4841,20 @@ function tsToken(){const k=document.querySelector('meta[name=ts-key]');if(!k)ret
   if(window.turnstile)return go();const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.async=true;sc.onload=go;sc.onerror=()=>rej(new Error('تعذّر تحميل أداة التحقق، تحقق من الاتصال'));document.head.appendChild(sc)})}
 async function cfPost(body){const tk=await tsToken();if(tk)body={...body,ts:tk};const r=await fetch('/api/public/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||'تعذّر الإرسال، حاول مرة أخرى');return j}
 const cfDone=(t,p,id)=>`<div class="done cfdone"><div class="ok">${I('<path d="m5 12 5 5 9-10"/>')}</div><h3>${t}</h3><p>${p}</p>${id?`<span class="cfref">رقم المتابعة: <b dir="ltr">#${id}</b></span>`:''}</div>`;
+const LH_TP=[['general','استفسار عام','رسالتك'],['founding','تأسيس جمعية','فكرة الجمعية ومجالها ومحافظتها'],['update','تحديث بيانات جمعية','اسم الجمعية ورقم الترخيص وصفتك فيها'],['partner','شراكة أو دعم','نوع التعاون الذي تفكر فيه'],['suggest','اقتراح أو ملاحظة','اقتراحك أو ملاحظتك']];
+const arDig=v=>String(v||'').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).trim();
+/* «الجوال أو البريد» في حقل واحد: يُفرز قبل الإرسال، ويعيد نص الخطأ إن لم يصلح لأيهما */
+function reachOf(v){v=arDig(v);if(v.includes('@'))return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)?{email:v}:{err:'صيغة البريد غير صحيحة'};return /^[0-9+\s-]{9,16}$/.test(v)?{phone:v}:{err:v?'اكتب رقم جوال صحيحًا أو بريدًا':'اكتب الجوال أو البريد لنتواصل معك'}}
+const lhForm=(id,lb,btn)=>`<form class="lh-f" id="${id}" novalidate><div class="lh-fr"><label>الاسم<input name="name" required autocomplete="name"></label><label>الجوال أو البريد<input name="reach" required autocomplete="email" inputmode="email" dir="auto"></label></div><label>${lb}<textarea name="message" rows="4" required></textarea></label><input name="website" class="hpot" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="cferr" role="alert"></p><div class="lh-fe"><span>تصل رسالتك لفريق المجلس فقط، ولا تُنشر.</span><button class="lh-btn b">${btn}</button></div></form>`;
+function lhSend(F,extra,done){F.onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(F)),er=F.querySelector('.cferr'),b=F.querySelector('.lh-btn'),r=reachOf(f.reach);er.textContent='';
+ const bad=(n,t)=>{er.textContent=t;const i=F.elements[n];i.setAttribute('aria-invalid','true');i.focus();i.oninput=()=>i.removeAttribute('aria-invalid')};
+ if(f.name.trim().length<2)return bad('name','اكتب الاسم');if(r.err)return bad('reach',r.err);if(f.message.trim().length<5)return bad('message','اكتب نص الرسالة');
+ b.disabled=true;try{const x=extra();const j=await cfPost({name:f.name,website:f.website,message:f.message,...r,...x});done(j)}catch(x){er.textContent=x.message;b.disabled=false}}}
 function renderContactForm(){const F=$('#ctForm');if(!F)return;
+ if(EDITION){const t=LH_TP.find(x=>x[0]==cfKind)||LH_TP[0],v=(F.querySelector('textarea')||{}).value||'',o={};['name','reach'].forEach(n=>{const i=F.querySelector(`[name=${n}]`);if(i)o[n]=i.value});
+  F.innerHTML=`<div class="lh-tp" role="radiogroup" aria-label="موضوع الرسالة">${LH_TP.map(x=>`<button type="button" role="radio" aria-checked="${x==t}" data-cfk="${x[0]}">${x[1]}</button>`).join('')}</div>${t[0]=='founding'?`<p class="cfhint"><button type="button" class="lh-more" onclick="openFounding()">نموذج مفصّل من ثلاث خطوات ←</button></p>`:''}<div style="height:20px"></div>`+lhForm('cfF',t[2],'أرسل الرسالة');
+  const fm=$('#cfF');fm.elements.message.value=v;for(const n in o)fm.elements[n].value=o[n];F.querySelectorAll('[data-cfk]').forEach(b=>b.onclick=()=>{cfKind=b.dataset.cfk;renderContactForm();F.querySelector(`[data-cfk=${cfKind}]`).focus()});
+  lhSend(fm,()=>({kind:cfKind}),j=>{F.innerHTML=cfDone('وصلت رسالتك','سيتواصل معك فريق المجلس في أقرب وقت.',j.id)+`<button class="btn o" style="margin:14px auto 0;display:flex" onclick="renderContactForm()">رسالة أخرى</button>`});return}
  F.innerHTML=`<h3>أرسل رسالة</h3><div class="cftopics" role="radiogroup" aria-label="موضوع الرسالة">${CF_KINDS.filter(x=>!edOff('kinds',x[0])).map(([k,t,ic])=>`<button type="button" role="radio" aria-checked="${k==cfKind}" class="${k==cfKind?'on':''}" data-cfk="${k}">${I(ic,'width:16px;height:16px')}${t}</button>`).join('')}</div>
  <p class="cfhint" id="cfHint">${CF_HINT[cfKind]}${cfKind=='consult'?' <a href="#/consult">صفحة الاستشارات ←</a>':''}${cfKind=='founding'?' <button type="button" class="lnk" onclick="openFounding()">افتح نموذج التأسيس ←</button>':''}</p>
  <form class="form" id="cfF" novalidate><label>الاسم<input name="name" required autocomplete="name" placeholder="الاسم الكامل"></label><label>الجهة<input name="org" autocomplete="organization" placeholder="اسم الجمعية أو الجهة (اختياري)"></label>
@@ -4816,7 +4916,7 @@ const evPts=()=>new Set(EVENTS.flatMap(x=>x.pt||[]));
 function evCard(x,small){const D=evDate(x),up=x.when&&new Date(x.when+'T00:00:00')>new Date();
  return `<a class="evc ${small?'sm':''}" href="#/read/${encodeURIComponent(x.id)}"><span class="evd">${D?`<b>${x.dt&&/^\d/.test(x.dt)&&!/–/.test(x.dt)?D.d:'·'}</b><small>${D.m}</small><em>${D.y}</em>`:'<b>·</b>'}</span><span class="evb"><span class="evt"><i>${I(P[x.ic]||P.star,'width:13px;height:13px')}${esc(x.kind||x.c||'فعالية')}</i>${up?'<i class="up">قادمة</i>':''}${x.place?`<small>${I(P.pin,'width:12px;height:12px')}${esc(x.place)}</small>`:''}</span><b>${esc(x.t)}</b>${small?'':`<p>${esc(x.lead||String(x.body||'').split('\n')[0].slice(0,170))}</p>`}${(x.pt||[]).length&&!small?`<span class="evp">${x.pt.slice(0,3).map(p=>`<em>${esc(p)}</em>`).join('')}${x.pt.length>3?`<em>+${x.pt.length-3}</em>`:''}</span>`:''}</span></a>`}/*@/adm*/
 function renderEvents(){const L=EVENTS;try{renderMC()}catch(e){}
- const HN=$('#homeNews');if(HN){const A=mcItems().filter(x=>EDITION||x.type!='event').sort((a,b)=>mcKey(b).localeCompare(mcKey(a))),h=A.filter(x=>x.home),pick=EDITION?A:[...h,...A.filter(x=>!x.home)];HN.innerHTML=pick.slice(0,3).map(x=>mcCard(x)).join('');HN.classList.add('mcg3');HN.classList.remove('news3')}
+ const HN=$('#homeNews');if(HN){const A=mcItems().filter(x=>x.type!='event').sort((a,b)=>mcKey(b).localeCompare(mcKey(a))),h=A.filter(x=>x.home),pick=[...h,...A.filter(x=>!x.home)];HN.innerHTML=pick.slice(0,3).map(x=>mcCard(x)).join('');HN.classList.add('mcg3');HN.classList.remove('news3')}
  const H=$('#homeEvents');if(H){const h=L.filter(x=>x.home),S=(h.length?h:L).slice(0,4);H.innerHTML=S.length?`<div class="evhh"><h3>${I(P.people,'width:18px;height:18px')}أحدث الفعاليات والملتقيات</h3><a href="#/news/event">كل الفعاليات (${L.length}) ←</a></div><div class="mcg4">${S.map(x=>mcCard(x,{nolead:1})).join('')}</div>`:''}}
 document.addEventListener('click',e=>{const y=e.target.closest('[data-evy]');if(y){evYear=y.dataset.evy;renderEvents();return}const k=e.target.closest('[data-evk]');if(k){evKind=k.dataset.evk;renderEvents()}});
 
@@ -5123,12 +5223,9 @@ function openAssoc(i){
  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn n" onclick="contactAssoc(${a.id})">${I(P.chat)}طلب تواصل عبر المجلس</button><a class="btn o" data-lab href="#/consult" onclick="closeAll()">${I(P.target)}حجز استشارة</a></div></div>`;
  openOv();$('#drawer').classList.add('on');
 }
-function contactAssoc(i){const a=assoc.find(x=>x.id==i);
- $('#drawer').querySelector('.dbody').innerHTML=`<h4>طلب تواصل مع ${a.n}</h4><p>يصل طلبك لفريق المجلس ويُحال للجمعية، ولا تُشارك بياناتك إلا معها.</p>
- <form class="form" style="grid-template-columns:1fr" onsubmit="event.preventDefault();this.outerHTML='<div class=\\'done\\'><div class=\\'ok\\'>${I(P.check).replace(/"/g,'&quot;')}</div><h3 style=\\'color:var(--hd)\\'>تم إرسال طلبك</h3><p style=\\'color:var(--mute)\\'>سيتواصل معك ممثل الجمعية أو فريق المجلس.</p></div>'">
- <label>الاسم<input required></label><label>الجوال أو البريد<input required style="direction:ltr;text-align:right"></label>
- <label>الغرض<select><option>شراكة أو تعاون</option><option>تطوع</option><option>استفادة من خدمات الجمعية</option><option>أخرى</option></select></label>
- <label>الرسالة<textarea rows="3" required></textarea></label><button class="btn n" style="justify-content:center">إرسال الطلب</button></form>`;}
+function contactAssoc(i){const a=assoc.find(x=>x.id==i),B=$('#drawer').querySelector('.dbody');
+ B.innerHTML=`<h4>رسالة إلى ${esc(a.n)}</h4><p>تصل رسالتك لفريق المجلس ويحيلها إلى الجمعية، ولا تُشارك بياناتك إلا معها.</p>`+lhForm('asF','رسالتك','أرسل');
+ lhSend($('#asF'),()=>({kind:'assoc',org:a.n,governorate:a.gov,details:{aid:a.id,lic:a.lic,assoc:a.n}}),j=>{B.innerHTML=cfDone('وصلت رسالتك','يحيلها فريق المجلس إلى الجمعية.',j.id)})}
 /* ---------- association portal (prototype) ----------
  Production: login = license no. + one-time code sent to the email/mobile ON FILE at the council (no passwords).
  Fields are prefilled from the council database; "review" fields go to a council approval queue; "locked" need a correction request. */
@@ -5199,7 +5296,7 @@ const VIS={pub:['pub','عام'],con:['con','بموافقتكم'],int:['int','د�
 let PS=null; // portal state
 function toast(t,err){const e=$('#toast');e.textContent=t;e.style.background=err?'#B42318':'';e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
 /* نسخة الإطلاق بلا دخول تجريبي: من يمثّل جمعية يطلب رابط التحديث الحقيقي من المجلس */
-function askUpdate(lic){const a=assoc.find(x=>x.lic==lic);cfKind='general';go('contact');renderContactForm();setTimeout(()=>{const m=$('#cfF textarea[name=message]'),o=$('#cfF input[name=org]');if(o&&a)o.value=a.n;if(m){m.value=a?`أمثّل «${a.n}» (ترخيص ${a.lic})، وأطلب رابط تحديث بياناتها.\nصفتي في الجمعية: `:'أطلب رابط تحديث بيانات جمعيتي.\nاسم الجمعية ورقم الترخيص: ';}},350)}
+function askUpdate(lic){const a=assoc.find(x=>x.lic==lic);cfKind=EDITION?'update':'general';renderContactForm();go('contact');setTimeout(()=>{const m=$('#cfF textarea[name=message]'),o=$('#cfF input[name=org]');if(o&&a)o.value=a.n;if(m){m.value=a?`أمثّل «${a.n}» (ترخيص ${a.lic})، وأطلب رابط تحديث بياناتها.\nصفتي في الجمعية: `:'أطلب رابط تحديث بيانات جمعيتي.\nاسم الجمعية ورقم الترخيص: ';}},350)}
 function openPortal(lic){if(edOff('pages','portal')&&!PORTAL){askUpdate(lic);return}$('#portal').classList.add('on');document.body.style.overflow='hidden';if(PS&&PS.auth&&!lic)return renderDash();loginStep(1,lic||'')}
 function closePortal(){$('#portal').classList.remove('on');document.body.style.overflow=''}
 function loginStep(st,lic){
@@ -5813,7 +5910,7 @@ function pTile(x){const n=ptShort(x.n),s=esc(n),L=n.length,cls=L>34?'l3':L>20?'l
  if(!x.lg)return `<span class="ptile tx ${cls}" title="${esc(x.n)}"><b>${s}</b></span>`;
  if(x.wh)return `<span class="ptile wh" title="${esc(x.n)}"><i style="--m:url('${src}')"></i><img class="probe" src="${src}" alt="" aria-hidden="true" onerror="logoMiss(this)"></span>`;
  return `<span class="ptile ${cls}" title="${esc(x.n)}"><img src="${src}" alt="${s}" loading="lazy" decoding="async" onload="logoFit(this)" onerror="logoMiss(this)"></span>`}
-function renderPartnersStrip(){const el=$('#ptiles');if(!el)return;const seen=new Set(),L=PARTNERS.filter(x=>x.show).filter(x=>{const k=normO(ptShort(x.n));if(seen.has(k))return false;seen.add(k);return true});const sec=el.closest('.h-partners');if(sec)sec.hidden=!L.length;if(!L.length)return;
+function renderPartnersStrip(){lhPartners();const el=$('#ptiles');if(!el)return;const seen=new Set(),L=PARTNERS.filter(x=>x.show).filter(x=>{const k=normO(ptShort(x.n));if(seen.has(k))return false;seen.add(k);return true});const sec=el.closest('.h-partners');if(sec)sec.hidden=!L.length;if(!L.length)return;
  const row=L.map(pTile).join('');el.innerHTML=`<div class="pmq">${row}</div><div class="pmq" aria-hidden="true">${row}</div>`;el.style.setProperty('--dur',Math.max(24,L.length*5)+'s')}
 renderPartnersStrip();
 /* ---------- impact across terms ---------- */
@@ -5832,10 +5929,7 @@ const IMP_GROUPS=[['enable','تمكين الجمعيات','award','حاضنة ج
  ['reach','الحضور في المنطقة','pin','لجان فرعية وزيارات وشراكات تقرّب المجلس من جمعيات المحافظات',['comm','visits','agree','events']],
  ['progs','البرامج والمبادرات','target','ورش ولقاءات وبرامج تطويرية ومبادرات تطوعية',['work','enrich','dev','init','youth','dates']]];
 const IMP_SHORT={hours:'ساعة استشارية',sessions:'جلسة استشارية',part:'مشاركاً من الجمعيات',resp:'تجاوب الجمعيات',comm:'لجنة فرعية',visits:'زيارة',agree:'اتفاقية ومذكرة تفاهم',events:'مشاركة وملتقى',work:'ورش عمل',enrich:'ندوة ولقاء إثرائي',dev:'لقاءات تطويرية',init:'مبادرات تطوعية',youth:'شاباً وشابة في برنامج التمكين',dates:'طناً من التمور'};
-function impLine(){const N=$('#hcNums');if(!N||!EDITION)return;const T=IMPACT.filter(t=>Object.values(t.m||{}).some(Boolean)),it=Object.fromEntries(IMP_ITEMS.map(x=>[x[0],x])),L=IMP_GROUPS.flatMap(g=>g[4]).filter((k,i,a)=>a.indexOf(k)==i&&it[k]&&impVal(k,it[k][2],T)&&k!='resp');
- const pick=['hours','sessions','part','comm',...L].filter((k,i,a)=>L.includes(k)&&a.indexOf(k)==i).slice(0,4);if(!T.length||!pick.length){N.innerHTML='';return}
- N.innerHTML=pick.map(k=>`<div><b>${impVal(k,it[k][2],T).toLocaleString('en')}${it[k][3]||''}</b><span>${IMP_SHORT[k]}</span></div>`).join('')+`<div class="hcsrc">المصدر: ${esc(T.map(t=>t.src||t.t).join('، '))}${T.length==1&&T[0].sub?' · '+esc(T[0].sub):''}</div>`}
-function renderImpact(){impLine();const G=$('#impGrid');if(!G)return;const terms=IMPACT.filter(t=>Object.values(t.m||{}).some(Boolean)||(t.x||[]).some(x=>x.v!=null&&x.v!==''));if(!terms.length){G.innerHTML='';return}
+function renderImpact(){lhImpact();const G=$('#impGrid');if(!G)return;const terms=IMPACT.filter(t=>Object.values(t.m||{}).some(Boolean)||(t.x||[]).some(x=>x.v!=null&&x.v!==''));if(!terms.length){G.innerHTML='';return}
  if(impSel!='all'&&!terms.some(t=>t.k==impSel))impSel='all';const use=impSel=='all'?terms:terms.filter(t=>t.k==impSel);
  const it=Object.fromEntries(IMP_ITEMS.map(x=>[x[0],x])),val=k=>it[k]?impVal(k,it[k][2],use):0,u=k=>(it[k]&&it[k][3])||'';
  const label=impSel=='all'?(terms.length>1?`${terms.length} دورات · ${terms[0].sub?terms[0].sub.split('–')[0].trim():''}${terms.at(-1).sub?' – '+terms.at(-1).sub.split('–').at(-1).trim():''}`:`${terms[0].t}${terms[0].sub?' · '+terms[0].sub:''}`):`${use[0].t}${use[0].sub?' · '+use[0].sub:''}`;
@@ -5869,7 +5963,7 @@ $$('#nav .ndd').forEach(g=>g.addEventListener('mouseenter',()=>{if(!matchMedia('
 document.addEventListener('click',e=>{if(!e.target.closest('.ndd'))$$('#nav .ndd.open').forEach(x=>{x.classList.remove('open');x.querySelector('.ndt').setAttribute('aria-expanded','false')})});
 document.addEventListener('keydown',e=>{if(e.key=='Escape')$$('#nav .ndd.open').forEach(x=>{x.classList.remove('open');const t=x.querySelector('.ndt');t.setAttribute('aria-expanded','false');t.focus()})});
 /* ---------- router (hash pages) ---------- */
-const ROUTES={'':'home','home':'home','brand':'brand','about':'about','governance':'about','board':'about','news':'news','stories':'stories','directory':'directory','consult':'consult','communities':'communities','contact':'home','platforms':'home','association':'assoc','admin':'admin','read':'read','found':'home','portal':'home','accessibility':'a11y','privacy':'privacy','library':'library','knowledge':'library','pro':'pro','expert':'pro'};
+const ROUTES={'':'home','home':'home','brand':'brand','about':'about','governance':'about','board':'about','news':'news','stories':'stories','directory':'directory','consult':'consult','communities':'communities','contact':'home','services':'home','partners':'about','platforms':'home','association':'assoc','admin':'admin','read':'read','found':'home','portal':'home','accessibility':'a11y','privacy':'privacy','library':'library','knowledge':'library','pro':'pro','expert':'pro'};
 const TITLES={nf:'الصفحة غير موجودة',library:'المكتبة المعرفية: الأنظمة واللوائح والأدلة',brand:'الهوية البصرية والشعار',home:'مجلس الجمعيات الأهلية بمنطقة عسير',about:'عن المجلس والحوكمة',news:'المركز الإعلامي',stories:'تجارب مميزة من جمعيات عسير',directory:'دليل الجمعيات وخريطتها',consult:'الاستشارات',communities:'المجتمعات المهنية',pro:'تطوّع بخبرتك',assoc:'صفحة جمعية',admin:'لوحة التحكم',read:'المركز الإعلامي'};
 let curPage=null;
 let curPath=null;
@@ -5895,7 +5989,7 @@ function route(path){document.body.classList.add('routed');
  if(r=='found')setTimeout(()=>openFounding(),80);
  if(pg=='admin'){if(typeof adminEnter=='function')adminEnter(arg);else{location.replace('/?full=1'+location.hash);return}}else if(typeof adminLeave=='function')adminLeave();
  if(pg!='read')document.title=(pg=='home'?'':(pg=='assoc'&&curAssoc?curAssoc.n:TITLES[pg])+' — ')+'مجلس الجمعيات الأهلية بعسير';
- const anchor={governance:'governance',board:'board',contact:'contact',platforms:'platforms',found:'contact'}[r];
+ const anchor={governance:'governance',board:'board',contact:'contact',platforms:'platforms',found:'contact',services:'lhServ',partners:'hPartners'}[r];
  requestAnimationFrame(()=>{if(anchor){const el=document.getElementById(anchor);if(el){window.scrollTo(0,0);setTimeout(()=>window.scrollTo({top:el.getBoundingClientRect().top+scrollY-70,behavior:'auto'}),80)}}else window.scrollTo(0,0);
   if(pg=='directory'){renderLabels();}
   if(pg=='home'&&typeof drawHome=='function')drawHome();
@@ -5940,7 +6034,7 @@ function miniMap(svg,hi,sc){
  svg.innerHTML=h;
  if(!hi&&svg.id=='miniMap'){$('#hmLeg').innerHTML=`<span>عدد الجمعيات</span><div class="sw">${Q.groups.map((gr,i)=>`<span><i style="background:${Q.pal.at(i)}"></i><small>${gr[0]==gr.at(-1)?gr[0]:gr[0]+'–'+gr.at(-1)}</small></span>`).join('')}</div>`}
 }
-function drawHome(){miniMap($('#miniMap'));const x=$('#hmX');if(x&&typeof EXTRA!='undefined'&&EXTRA.length)x.innerHTML=`<span>لم تُرسم حدودها بعد:</span>${EXTRA.map(g=>`<a href="#/directory" onclick="setTimeout(()=>select('${g}'),300)">${g} <b>${assoc.filter(a=>a.gov==g).length}</b></a>`).join('')}`}
+function drawHome(){if(EDITION)return;miniMap($('#miniMap'));const x=$('#hmX');if(x&&typeof EXTRA!='undefined'&&EXTRA.length)x.innerHTML=`<span>لم تُرسم حدودها بعد:</span>${EXTRA.map(g=>`<a href="#/directory" onclick="setTimeout(()=>select('${g}'),300)">${g} <b>${assoc.filter(a=>a.gov==g).length}</b></a>`).join('')}`}
 drawHome();
 // home map interaction: hover = tooltip, click = open the directory on that governorate (touch: first tap previews)
 (()=>{const svg=$('#miniMap'),tipE=$('#hmTip'),box=$('#hmBox');let tg=null,lastPT='mouse';
@@ -5984,6 +6078,89 @@ const DKG=(()=>{let t=null,busy=false;
  new MutationObserver(m=>{if(document.documentElement.dataset.theme=='dark'&&m.some(x=>x.type=='childList'))sched()}).observe(document.body,{childList:true,subtree:true});
  new MutationObserver(()=>{document.documentElement.dataset.theme=='dark'?(restore(),sched()):restore()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  addEventListener('load',sched);sched();return {run,restore}})();/*@/adm*/
+/* ---------- الصفحة الرئيسية لنسخة الإطلاق: خريطة وبطاقة أرقام وتصنيفات تعمل معاً، ثم أقسام المحتوى من بياناتها الحية ---------- */
+var lhOn;const LH={tab:'f',f:null,a:null,b:null,s:null,g:null,all:false},LHV={x:126,y:66,w:800,h:960};
+const LHN={'أحد رفيدة':[-8,-2],'سراة عبيدة':[16,-24],'الحرجة':[6,10],'ظهران الجنوب':[8,2],'المجاردة':[0,-2],'بارق':[-6,2],'محايل عسير':[4,0],'رجال ألمع':[3,-14],'الفرشة':[0,-4]};/* إزاحة أسماء لا تتسع لها محافظتها */
+const lhAr=()=>I('<path d="M19 12H5M11 6l-6 6 6 6"/>');
+const jam=n=>n==0?'لا جمعيات':n==1?'جمعية واحدة':n==2?'جمعيتان':n+(n<=10?' جمعيات':' جمعية');
+const aNm=a=>a.sh&&norm(a.sh)!=norm(a.n)?a.sh+'، '+a.n:a.n;
+/* إعادة رسم جزء مع بقاء التركيز على الزر نفسه لمستخدم لوحة المفاتيح */
+function lhPut(el,h){const f=el.contains(document.activeElement)&&document.activeElement.dataset.k;el.innerHTML=h;if(f){const b=[...el.querySelectorAll('[data-k]')].find(x=>x.dataset.k==f);b&&b.focus({preventScroll:true})}}
+const lhBase=o=>{const s={...LH,...o};return assoc.filter(a=>(s.f==null||a.grp==s.f)&&(s.a==null||a.s1==s.a)&&(s.b==null||a.s2==s.b)&&(s.s==null||a.sup==s.s)&&(s.g==null||a.gov==s.g))};
+const lhUniq=(L,k)=>cnt(L,k).map(x=>x[0]).filter(x=>x&&x!='null'&&x!='undefined');
+let lhM=null;
+function lhMapInit(){const small=matchMedia('(max-width:700px)').matches;if(lhM&&lhM.small==small)return;const V=LHV,G=GEO.govs.filter(g=>GEO.ico.b[g.ar]).map(g=>{const n=LHN[g.ar]||[0,0],b=GEO.ico.b[g.ar];return {n:g.ar,d:g.d,x:g.lx+n[0],y:g.ly+n[1],b,sm:b[2]*b[3]<21000}});
+ $('#lhMap').innerHTML=`<svg class="mp" viewBox="${V.x} ${V.y} ${V.w} ${V.h}" role="img" aria-label="خريطة محافظات عسير وعدد الجمعيات في كل محافظة. القائمة المجاورة تعرض الأعداد نفسها"><g class="z"><path class="ol" d="${GEO.outline}" transform="translate(0 16)"/>${G.map((g,i)=>`<g data-m="${i}"><path class="p" data-i="${i}" d="${g.d}"/></g>`).join('')}${G.map((g,i)=>`<g data-t="${i}"><circle class="h" data-i="${i}" cx="${g.x}" cy="${g.y}"/><text class="t" x="${g.x}"></text><text class="c" x="${g.x}"></text></g>`).join('')}</g></svg>`;
+ const sv=$('#lhMap svg');lhM={small,G,sv,z:sv.querySelector('.z'),m:[...sv.querySelectorAll('[data-m]')],t:[...sv.querySelectorAll('[data-t]')]};
+ sv.onclick=e=>{const p=e.target.closest('[data-i]');if(p){const n=G[+p.dataset.i].n;lhSet({g:LH.g==n?null:n})}}}
+function lhMap(C){lhMapInit();const {small,G,sv,z:Z,m,t}=lhM,V=LHV,val=G.map(g=>C[g.n]||0),u=[...new Set(val.filter(v=>v>0))].sort((a,b)=>a-b),k=Math.min(5,u.length),gr=[];for(let i=0;i<k;i++)gr.push(u.slice(Math.floor(i*u.length/k),Math.floor((i+1)*u.length/k)));
+ const lv=v=>v?gr.findIndex(x=>x.includes(v))+6-k:0,S=G.find(g=>g.n==LH.g),px=small?.42:.72,z=S?Math.min(small?2.3:1.7,.62*Math.min(V.w/S.b[2],V.h/S.b[3])):1,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const tx=S?cl(V.x+V.w/2-z*(S.b[0]+S.b[2]/2),V.x+V.w-z*(V.x+V.w),V.x-z*V.x):0,ty=S?cl(V.y+V.h/2-z*(S.b[1]+S.b[3]/2),V.y+V.h-z*(V.y+V.h),V.y-z*V.y):0;
+ Z.style.transform=`translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${z.toFixed(3)})`;
+ G.forEach((g,i)=>{const on=S==g,c=val[i],v=LHC[on?6:lv(c)],nm=!small||on||z>1.7,f=15/px/z,f2=(small&&!on&&z<=1.7?14.5:16.5)/px/z,[h,a,b]=t[i].children;m[i].setAttribute('class',v);t[i].setAttribute('class',v);
+  m[i].firstChild.style.strokeWidth=2.2/px/z;h.setAttribute('r',g.sm?(small?21:22)/px/z:1);a.textContent=nm?g.n:'';b.textContent=c;a.setAttribute('font-size',f);b.setAttribute('font-size',f2);a.setAttribute('y',g.y-f*.12);b.setAttribute('y',nm?g.y+f2*1.02:g.y+f2*.36);a.style.strokeWidth=b.style.strokeWidth=5/px/z});
+ $('#lhLeg').innerHTML=`<span>الأقل ${Math.min(...val)}</span><span aria-hidden="true">${(val.includes(0)?['k0']:[]).concat(gr.map((_,i)=>LHK[i+6-k])).map(x=>`<i class="${x}"></i>`).join('')}</span><span>الأكثر ${Math.max(...val)}</span>`}
+const LHC=['v0','v1','v2','v3','v4','v5','v6'],LHK=['k0','k1','k2','k3','k4','k5'];/* أسماء كاملة حتى يبقيها مصفّي أنماط الزائر */
+const LHR=['الأولى','الثانية','الثالثة','الرابعة','الخامسة'];
+function lhOrder(C){return ALLG.slice().sort((a,b)=>(C[b]||0)-(C[a]||0)||a.localeCompare(b,'ar'))}
+function lhStep(d){const C=Object.fromEntries(cnt(lhBase({g:null}),'gov')),O=lhOrder(C),i=LH.g==null?-1:O.indexOf(LH.g);lhSet({g:O[(i+d+O.length)%O.length]})}
+const lhKind=()=>LH.b||LH.a||LH.f||(LH.s?'إشراف '+supShort(LH.s):'');
+function lhCard(C,base){const O=lhOrder(C),kind=lhKind(),mx=Math.max(1,...Object.values(C));
+ if(LH.g==null){lhPut($('#lhCard'),`<div class="lh-top"><b>${base.length}</b><div><strong>${base.length>2&&base.length<=10?'جمعيات':'جمعية'} في منطقة عسير</strong>${kind?`<span>${esc(kind)}</span>`:''}</div></div>
+  <div class="lh-rows${LH.all?' two':''}">${O.slice(0,LH.all?99:5).map(g=>`<button type="button" class="lh-row" data-k="g${esc(g)}" data-lg="${esc(g)}"><span>${esc(g)}</span><i class="lh-bar"><i style="width:${Math.round((C[g]||0)/mx*100)}%"></i></i><b>${C[g]||0}</b></button>`).join('')}</div>
+  <div class="lh-ft"><button type="button" data-k="all" data-la aria-expanded="${LH.all}">${LH.all?'عرض أقل':`كل المحافظات (${O.length})`}</button><button type="button" class="lh-go" data-k="go" data-lo>${kind?'اعرضها في الدليل':'افتح الدليل'}</button></div>`);return}
+ const L=base.filter(a=>a.gov==LH.g),one=LH.f&&!LH.a&&lhUniq(assoc.filter(a=>a.grp==LH.f),'s1').length==1,key=LH.b?null:LH.a||one?'s2':LH.f?'s1':'grp',rk=O.indexOf(LH.g),B=key?cnt(L,key).slice(0,3):[],st=new Set(STORIES.map(x=>x.aid));
+ const smp=L.slice().sort((x,y)=>(st.has(y.id)-st.has(x.id))||(!!(y.ab||y.lg)-!!(x.ab||x.lg))).slice(0,2);
+ lhPut($('#lhCard'),`<div class="lh-top g"><b>${L.length}</b><div><strong>${esc(LH.g)}</strong><span>${kind?esc(kind):L.length?Math.round(L.length/Math.max(1,base.length)*100)+'% من جمعيات المنطقة'+(LHR[rk]?'، المحافظة '+LHR[rk]:''):''}</span></div><div class="lh-nv"><button type="button" data-k="pv" data-ls="-1" aria-label="المحافظة السابقة">${I('<path d="M5 12h14M13 6l6 6-6 6"/>')}</button><button type="button" data-k="nx" data-ls="1" aria-label="المحافظة التالية">${lhAr()}</button></div></div>
+  <div class="lh-brk">${B.map(([n,c])=>`<div><span>${esc(n)}<b>${c}</b></span><i class="lh-bar"><i style="width:${Math.round(c/Math.max(1,L.length)*100)}%"></i></i></div>`).join('')}</div>
+  <div class="lh-smp">${smp.map(a=>`<a href="#/association/${encodeURIComponent(a.lic)}"><span><b>${esc(aNm(a))}</b><small>${st.has(a.id)?'لها قصة أثر موثقة':esc(a.s2||a.s1||a.grp)}</small></span>${lhAr()}</a>`).join('')}</div>
+  <div class="lh-ft g"><button type="button" class="bk" data-k="bk" data-lb>كل المنطقة</button><button type="button" class="lh-go" data-k="go" data-lo>${L.length>2?'اعرض الـ'+L.length:L.length?'اعرض '+jam(L.length):'افتح الدليل'}</button></div>`)}
+function lhTiles(){const key=LH.tab=='f'?'grp':'sup',cur=LH[LH.tab],T=$('#lhTiles'),A=LH.g==null?assoc:assoc.filter(a=>a.gov==LH.g),C=Object.fromEntries(cnt(A,key));
+ $$('#lhTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lt==LH.tab));$('#lhHint').textContent=LH.tab=='f'?'وفق دليل تصنيفات منصة نوى':'الجهات المشرفة على جمعيات المنطقة';
+ if(T.dataset.t!=LH.tab){T.dataset.t=LH.tab;T.innerHTML=lhUniq(assoc,key).map(n=>`<button type="button" class="lh-tile" data-v="${esc(n)}">${LH.tab=='f'?I(grpIcon(n)):I(supIcon(n))}<span>${esc(LH.tab=='f'?n:supShort(n))}</span><b></b></button>`).join('');T.scrollLeft=0}
+ [...T.children].forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v==cur);b.lastChild.textContent=C[b.dataset.v]||0});
+ let h='';if(LH.f){const F=assoc.filter(a=>a.grp==LH.f&&(LH.g==null||a.gov==LH.g)),all1=lhUniq(assoc.filter(a=>a.grp==LH.f),'s1'),a1=LH.a||(all1.length==1?all1[0]:null);
+  const row=(t,k,L)=>L.length?`<div class="lh-lv"><span>${t}</span><div class="lh-chs">${L.map(([n,c])=>`<button type="button" data-k="${k}${esc(n)}" data-c="${k}" data-v="${esc(n)}" aria-pressed="${LH[k]==n}">${esc(n)} <span>${c}</span></button>`).join('')}</div></div>`:'';
+  if(all1.length>1)h+=row('التصنيف الفرعي الأول','a',cnt(F,'s1'));if(a1)h+=row('التصنيف الفرعي الثاني','b',cnt(F.filter(a=>a.s1==a1),'s2').filter(x=>x[0]!='null'&&x[0]!='undefined'))}
+ lhPut($('#lhSub'),h)}
+function lhSet(o){Object.assign(LH,o);lhDraw()}
+function lhDraw(){if(!EDITION)return;const base=lhBase({g:null}),C=Object.fromEntries(cnt(base,'gov'));lhMap(C);lhCard(C,base);lhTiles()}
+/* فتح الدليل بما اختاره الزائر */
+function lhOpen(q){const s={...LH};go('directory');setTimeout(()=>{select(null);FL.gov=s.g&&q==null?[s.g]:[];FL.grp=s.f&&q==null?[s.f]:[];FL.s1=s.a&&q==null?[s.a]:[];FL.sup=s.s&&q==null?[s.s]:[];FL.era=[];$('#q').value=$('#q2').value=q!=null?q:s.b||'';altShown=60;applyFilters()},150)}
+function lhTopic(k){cfKind=k;renderContactForm();go('contact')}
+const lhHit=q=>{const n=norm(q.trim());return n.length<2?null:assoc.filter(a=>a.lic==q.trim()||norm((a.sh||'')+' '+a.n).includes(n)).sort((x,y)=>(norm(y.sh||'')==n)-(norm(x.sh||'')==n))};
+function lhHits(){const L=lhHit($('#lhQ').value),H=$('#lhHits');H.hidden=!L;if(L)H.innerHTML=L.slice(0,5).map(a=>`<a href="#/association/${encodeURIComponent(a.lic)}"><b>${esc(aNm(a))}</b><span>${esc(a.gov)}، ${esc(a.s2||a.s1||a.grp)}</span></a>`).join('')+`<p role="status">${L.length?'عدد النتائج: '+L.length:'لا توجد جمعية بهذا الاسم'}</p>`}
+const lhNum=v=>typeof v=='number'?v.toLocaleString('en'):esc(v);
+/* القصص والأخبار والأثر والشركاء والمكتبة */
+function lhContent(){if(!lhOn)return;
+ const H=STORIES.filter(x=>x.m.length),S=[...H.filter(x=>x.home),...H.filter(x=>!x.home)].slice(0,3);$('#lhStories').hidden=!S.length;
+ $('#lhStG').innerHTML=S.map((x,i)=>{const a=stA(x);return `<a class="lh-st${i?'':' big'}" href="#/read/${encodeURIComponent(x.id)}">${i?'':'<svg class="lh-star" viewBox="0 0 200 200" aria-hidden="true"><use href="#lhStar"/></svg>'}<span class="lh-ct">${esc(x.cat||'')}</span><span class="lh-nm"><b>${lhNum(x.m[0][0])}</b>${esc(x.m[0][1])}</span><h3>${esc(x.t)}</h3><p>${esc(x.lead||'')}</p>${a?`<span class="lh-og">${esc(a.n)}</span>`:''}</a>`}).join('');
+ const src=[...new Set(S.map(x=>x.src).filter(Boolean))];$('#lhStS').textContent=src.length?'المصدر: '+src.join('، '):'';
+ const N=mcItems().slice().sort((a,b)=>mcKey(b).localeCompare(mcKey(a))),im=x=>(x.imgs||[])[0],ld=N.find(x=>x.home&&im(x))||N.find(im)||N[0],rest=N.filter(x=>x!=ld).slice(0,6);$('#lhNews').hidden=!ld;lhLead=ld&&ld.id;
+ const ds=x=>mcDate(x)||x.dt||'',sm=x=>x.lead||String(x.body||'').split('\n')[0].slice(0,220);
+ if(ld)$('#lhNw').innerHTML=`<a class="lh-lead" href="#/read/${encodeURIComponent(ld.id)}">${im(ld)?`<img src="${esc(im(ld))}" alt="" onerror="this.remove()">`:''}<time>${esc([ds(ld),ld.place].filter(Boolean).join('، '))}</time><h3>${esc(ld.t)}</h3><p class="lh-d">${esc(sm(ld))}</p></a><div class="lh-nl">${rest.map(x=>`<a href="#/read/${encodeURIComponent(x.id)}"><span>${esc(ds(x))}<b>${esc(x.type=='event'?x.kind||'فعالية':x.type=='agree'?x.c||'اتفاقية':x.k||CT_T[x.type])}</b></span><h3>${esc(x.t)}</h3></a>`).join('')}</div>`;
+ lhImpact(N)}
+let lhLead;function lhImpact(N){if(!lhOn)return;N=N||mcItems().slice().sort((a,b)=>mcKey(b).localeCompare(mcKey(a)));const T=IMPACT.filter(t=>Object.values(t.m||{}).some(Boolean)),it=Object.fromEntries(IMP_ITEMS.map(x=>[x[0],x])),v=k=>it[k]?impVal(k,it[k][2],T):0;
+ const E2=N.filter(x=>x.type=='event'&&(x.imgs||[]).length>1),ph=E2.find(x=>x.id!=lhLead)||E2[0],hero=['hours',...IMP_ITEMS.map(x=>x[0])].find(v),one=T.length==1?T[0]:null;
+ const G=IMP_GROUPS.map(g=>[g[1],g[4].filter(k=>k!=hero&&v(k)).slice(0,3)]).filter(g=>g[1].length);
+ $('#lhImp').innerHTML=`<div class="lh-i1"><div><h2 class="lh-h2">نمثّل جمعيات عسير، وننسّق جهودها، ونمكّنها</h2><p class="lh-d">مجلس فرعي مسجّل لدى المركز الوطني لتنمية القطاع غير الربحي.${T.length?` هذا ما أنجزه ${one?`في ${esc(one.t.replace(/^الدورة/,'دورته'))}${one.sub?'، '+esc(one.sub).replace(/ /g,'\u00a0'):''}`:'خلال دوراته'}.`:''}</p>${hero?`<div class="lh-hr"><b>${lhNum(v(hero))}</b><span>${esc(IMP_SHORT[hero])}${hero=='hours'?' قدّمها للجمعيات':''}</span></div>`:''}</div>${ph?`<figure><img src="${esc(ph.imgs[1])}" alt="${esc(ph.t)}" loading="lazy" onerror="this.parentNode.remove()"><figcaption>${esc([ph.t,ph.dt].filter(Boolean).join('، '))}</figcaption></figure>`:''}</div>
+  ${G.length?`<div class="lh-i2">${G.map(([t,L])=>`<div><h3>${esc(t)}</h3>${L.map(k=>`<p><b>${lhNum(v(k))}${it[k][3]||''}</b>${esc(IMP_SHORT[k])}</p>`).join('')}</div>`).join('')}</div>`:''}
+  <div class="lh-hd"><p class="lh-src">${T.length?'المصدر: '+esc(T.map(t=>t.src||t.t).join('، ')):''}</p><div><a class="lh-more" href="#/about">المجلس ومجلس إدارته ${lhAr()}</a><a class="lh-more" href="#/governance">التقارير والإفصاح ${lhAr()}</a></div></div>`}
+function lhPartners(){if(!lhOn)return;const seen=new Set(),L=PARTNERS.filter(x=>x.show&&!seen.has(normO(ptShort(x.n)))&&seen.add(normO(ptShort(x.n)))),w=['hrsd','awqaf','cof','alrajhi-bank','csc','grows'],r=x=>{const i=w.findIndex(k=>String(x.lg).includes(k));return i<0?9:i},Q=L.filter(x=>x.lg&&!x.wh).sort((a,b)=>r(a)-r(b)).slice(0,6),O=L.filter(x=>!Q.includes(x));
+ $('#lhPart').hidden=!L.length;$('#lhPl').innerHTML=Q.map(x=>`<img src="${esc(lgSrc(x.lg))}" alt="${esc(ptShort(x.n))}" loading="lazy" onerror="this.outerHTML='<b>'+this.alt+'</b>'">`).join('');$('#lhPx').textContent=O.length?(Q.length?'ومعهم: ':'')+O.slice(0,9).map(x=>ptShort(x.n)).join('، ')+(O.length>9?'، وغيرهم.':'.'):''}
+function lhKb(){kbLoad().then(K=>{const L=K.items.filter(kbLive);if(!L.length)return;$('#lhKbT').textContent=`${L.length} من الأنظمة واللوائح والأدلة التي تحتاجها الجمعية، وكل منها يفتح على مصدره.`;const R=L.filter(kbRecent).sort((a,b)=>String(b.amended).localeCompare(String(a.amended))).slice(0,3);
+ $('#lhKb').innerHTML=R.length?`<span>عُدّلت حديثًا</span>${R.map(x=>`<a href="${bEsc(kbUrl(x))}"${x.url?' target="_blank" rel="noopener"':''}>${I(P.file)}<span><b>${bEsc(x.title)}</b><small>${bEsc(kbD(x.amended))}</small></span></a>`).join('')}`:''})}
+if(EDITION){const H=$('#lhome');H.addEventListener('click',e=>{const t=e.target,q=(s)=>t.closest(s);let b;
+  if(b=q('[data-lg]'))lhSet({g:b.dataset.lg});else if(q('[data-la]'))lhSet({all:!LH.all});else if(q('[data-lb]'))lhSet({g:null});else if(b=q('[data-ls]'))lhStep(+b.dataset.ls);else if(q('[data-lo]'))lhOpen();
+  else if(b=q('[data-lt]'))lhSet({tab:b.dataset.lt});else if(b=q('.lh-tile')){const v=b.getAttribute('aria-pressed')=='true'?null:b.dataset.v;lhSet(LH.tab=='f'?{f:v,a:null,b:null,s:null}:{s:v,f:null,a:null,b:null})}
+  else if(b=q('[data-c]')){const v=b.getAttribute('aria-pressed')=='true'?null:b.dataset.v;lhSet(b.dataset.c=='a'?{a:v,b:null}:{b:v})}});
+ let x0=0,y0=0;const K=$('#lhCard');K.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});K.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(LH.g!=null&&Math.abs(dx)>56&&Math.abs(dx)>2*Math.abs(dy))lhStep(dx>0?1:-1)},{passive:true});
+ $('#lhQ').oninput=lhHits;$('#lhQ').onfocus=lhHits;$('#lhForm').onsubmit=e=>{e.preventDefault();const v=$('#lhQ').value.trim(),L=lhHit(v);$('#lhHits').hidden=true;if(L&&L.length==1)go('association/'+L[0].lic);else lhOpen(v)};
+ $('#lhForm').onkeydown=e=>{const A=[...$$('#lhHits a')],i=A.indexOf(document.activeElement);if(e.key=='Escape'){$('#lhHits').hidden=true;$('#lhQ').focus();$('#lhHits').hidden=true}else if(e.key=='ArrowDown'&&A.length&&!$('#lhHits').hidden){e.preventDefault();(A[i+1]||A[0]).focus()}else if(e.key=='ArrowUp'&&i>-1){e.preventDefault();(A[i-1]||$('#lhQ')).focus()}};
+ document.addEventListener('click',e=>{if(!e.target.closest('#lhForm'))$('#lhHits').hidden=true});
+ $('#lhPlats').innerHTML=plats.map((p,i)=>`<a href="${p[4]}" target="_blank" rel="noopener">${I([P.people,P.target,P.coin,P.shield,P.chart,P.award][i]||P.star)}<span><b>${p[1]}</b><small>${p[2]}</small></span>${I('<path d="M17 17 7 7M7 15V7h8"/>')}</a>`).join('');
+ lhOn=1;lhDraw();lhContent();lhPartners();setTimeout(lhKb);/* بعد اكتمال تحميل بقية الملف */let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(lhDraw,150)})}
+
 function setTheme(t){THEME=t;document.body.classList.toggle('maplight',t=='light');
  $$('.tseg button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));classify();drawHome();if(curAssoc&&$('#apMini'))miniMap($('#apMini'),curAssoc.gov,scopeMap(curAssoc))}
 
@@ -7787,7 +7964,7 @@ function csEditor(B,el){const CS=ADM.cs,d=CS.draft,T=d.type,isS=T=='story',isNew
  $('#csDel')&&($('#csDel').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='تأكيد الحذف';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='حذف'}},4000);return}
   const i=CT.findIndex(x=>x.id==d.id);if(i>=0){CT.splice(i,1);if(!CT_DEL.includes(d.id))CT_DEL.push(d.id);csDraftSet(null);ctSave('حُذف العنصر').then(q=>{if(q.ok)alog('حذف '+CT_T[d.type]+': '+d.t,'#B42318');if(!CS.edit&&ADM.mod=='content')AM.content(el)})}CS.edit=null;AM.content(el)})}
 /* ---------- صندوق الوارد: رسائل التواصل وطلبات التأسيس ---------- */
-const MSG_K={general:['استفسار عام',P.info],consult:['طلب استشارة',P.chat],founding:['تأسيس جمعية',P.building],partner:['شراكة أو دعم',P.hand],suggest:['اقتراح',P.star],privacy:['طلب خصوصية',P.lock]};
+const MSG_K={general:['استفسار عام',P.info],consult:['طلب استشارة',P.chat],founding:['تأسيس جمعية',P.building],partner:['شراكة أو دعم',P.hand],suggest:['اقتراح',P.star],privacy:['طلب خصوصية',P.lock],update:['طلب رابط تحديث',P.link],assoc:['رسالة إلى جمعية',P.building]};
 const MSG_S={new:['جديد','p-warn'],progress:['قيد المتابعة','p-info'],done:['تمت المعالجة','p-ok'],archived:['مؤرشف','p-mute']};
 ADM.inbox={rows:null,f:'open',k:'',open:null,err:''};
 const inboxN=()=>(ADM.inbox.rows||[]).filter(m=>m.status=='new').length;

@@ -9,11 +9,11 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   const v = await page(); await v.goto(PUB + '/'); await v.waitForTimeout(900);
   const vis = (s) => v.evaluate((s) => { const e = document.querySelector(s); return !!e && e.checkVisibility(); }, s);
   // 1) الرئيسية
-  const seq = await v.evaluate(() => [...document.querySelectorAll('[data-page=home]>*')].filter((e) => e.checkVisibility() && e.offsetHeight > 40).map((e) => (e.id || e.className).split(' ')[0]));
-  ok(JSON.stringify(seq) == JSON.stringify(['home', 'h-fields', 'hNews', 'hCouncil', 'h-serv', 'contact']), 'ترتيب أقسام الرئيسية ' + seq);
-  ok(await v.evaluate(() => document.querySelectorAll('#homeNews>*').length) == 3, 'آخر ثلاثة أخبار وفعاليات');
+  const seq = await v.evaluate(() => [...document.querySelectorAll('#lhome>section,[data-page=home]>:not(#lhome)')].filter((e) => e.checkVisibility() && e.offsetHeight > 40).map((e) => (e.id || e.className).split(' ')[0]));
+  ok(JSON.stringify(seq) == JSON.stringify(['lh-hero', 'lhServ', 'lhStories', 'lhImpact', 'lhNews', 'lhPart', 'contact']), 'ترتيب أقسام الرئيسية ' + seq);
+  ok(await v.evaluate(() => document.querySelectorAll('#lhNw a').length) == 7, 'خبر رئيسي وستة بعده');
   const menu = await v.evaluate(() => [...document.querySelectorAll('#nav a')].filter((a) => a.checkVisibility()).map((a) => a.textContent.trim()));
-  ok(menu.join('|') == 'الرئيسية|دليل الجمعيات|عن المجلس|الأخبار|المكتبة المعرفية|تواصل معنا', 'القائمة العليا ' + menu.join('|'));
+  ok(menu.join('|') == 'دليل الجمعيات|الخدمات|قصص الأثر|الأخبار|المكتبة المعرفية|عن المجلس', 'القائمة العليا ' + menu.join('|'));
   ok(!(await vis('.cta2')) && !(await vis('.fab')), 'لا دخول تجريبي ولا زر لوحة التحكم للزائر');
   // 2) لا رابط ظاهراً لميزة مغلقة في أي صفحة، ولا تمرير أفقي في الجوال
   const m = await page(390);
