@@ -1,5 +1,7 @@
-// نسختان من كود واحد: «المختبر» (كل ما بُني، وهو السلوك الافتراضي) و«الإطلاق» (الجاهز فقط).
-// تُختار النسخة بمتغير البيئة EDITION=launch. أي قيمة أخرى أو غيابه = المختبر، فلا يتغير الموقع القائم.
+// نسختان من كود واحد وعلى قاعدة واحدة: «الإطلاق» (الجاهز فقط) و«المختبر» (المنصة السابقة بكل ما بُني).
+// EDITION=launch في wrangler.toml: الصفحات الرئيسية هي الإطلاق، والمنصة السابقة كاملة على /lab للفريق فقط.
+// أي قيمة أخرى أو غيابه: الموقع كله هو المختبر كما كان، وهذا هو طريق الرجوع.
+// الإغلاق للزائر والواجهة؛ أما واجهات الفريق البرمجية فتبقى مفتوحة بصلاحياتها لأن /lab يحتاجها.
 // نقل ميزة من المختبر إلى الإطلاق = تغيير حالتها هنا إلى 'live' بعد اجتياز اختبارها؛ لا نسخ للكود ولا فروع منفصلة.
 //
 // الحالة: 'live' تظهر في الإطلاق · 'lab' تبقى في المختبر فقط.
@@ -27,6 +29,9 @@ export const FEATURES = {
 };
 
 export const isLaunch = (env) => env.EDITION === 'launch';
+export const LAB_PATH = '/lab';
+/** البيئة نفسها (القاعدة والتخزين) بنسخة المختبر */
+export const labEnv = (env) => (isLaunch(env) ? Object.create(env, { EDITION: { value: 'lab', enumerable: true } }) : env);
 const off = Object.values(FEATURES).filter((f) => f.st !== 'live');
 const flat = (k) => new Set(off.flatMap((f) => f[k] || []));
 const OFF = { mods: flat('mods'), pages: flat('pages'), kinds: flat('kinds'), keep: flat('keepState') };
@@ -38,4 +43,4 @@ export const kindOff = (env, kind) => isLaunch(env) && OFF.kinds.has(kind);
 export const stateOff = (env, key, module) => isLaunch(env) && OFF.mods.has(module) && !OFF.keep.has(key);
 
 /** ما يحتاجه المتصفح ليطابق الخادم؛ null في المختبر */
-export const clientEdition = (env, keys = []) => (isLaunch(env) ? { ed: 'launch', keys, mods: [...OFF.mods], pages: [...OFF.pages], kinds: [...OFF.kinds] } : null);
+export const clientEdition = (env, keys = []) => (isLaunch(env) ? { ed: 'launch', lab: LAB_PATH, keys, mods: [...OFF.mods], pages: [...OFF.pages], kinds: [...OFF.kinds] } : null);

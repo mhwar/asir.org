@@ -32,8 +32,8 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   const J = (body) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   ok(await st(PUB, '/api/public/contact', J({ kind: 'expert', name: 'تجربة', email: 'a@example.test', message: 'نص تجربة' })) == 404, 'رسائل الميزات المغلقة مرفوضة');
   ok(await st(PUB, '/api/public/contact', J({ kind: 'founding', name: 'تجربة', email: 'a@example.test', message: 'نص تجربة' })) == 201, 'طلب التأسيس يصل');
-  ok(await st(BASE, '/api/diag/summary') == 403 && await st(BASE, '/api/community-requests') == 403 && await st(BASE, '/api/messages') == 200, 'مدير النظام: وحدات المختبر مغلقة والجاهزة تعمل');
-  ok(await st(BASE, '/api/state/asirProjects', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{"value":"{}","version":0}' }) == 404, 'لا حفظ لوحدة مغلقة');
+  ok(await st(PUB, '/api/diag/summary') == 401 && await st(PUB, '/api/community-requests') == 401 && await st(PUB, '/lab') == 401 && await st(BASE, '/api/messages') == 200, 'الزائر: لا مختبر ولا واجهاته، والفريق بصلاحياته');
+  ok(await st(PUB, '/api/state/asirProjects', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{"value":"{}","version":0}' }) == 401, 'لا حفظ للزائر');
   // 4) اللوحة
   const t = await page(); bad.length = 0; await t.goto(BASE + '/#/admin'); await t.waitForTimeout(2200);
   const mods = await t.evaluate(() => MODS.map((x) => x[0]).filter(can));

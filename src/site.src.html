@@ -2111,6 +2111,7 @@ html[data-theme=dark] .ct.on{box-shadow:0 0 0 3px rgba(66,172,253,.25)}
 .jng>svg:last-child{color:#A3ABC4;flex:none;transform:scaleX(-1);transition:transform .2s}
 .jgrp.open>.jng>svg:last-child{transform:rotate(90deg)}
 .jng:hover{background:#F3F4F7;color:var(--hd)}
+.labpill{position:fixed;inset-inline-start:16px;bottom:16px;z-index:60;padding:10px 16px;border-radius:99px;background:#13205B;color:#fff;font-size:13px;box-shadow:0 8px 24px -8px rgba(0,0,0,.5)}.labpill b{text-decoration:underline}body.inadmin .labpill{display:none}@media print{.labpill{display:none}}
 .jng:focus-visible,.jni:focus-visible,.jcol:focus-visible{outline:2px solid var(--sky);outline-offset:1px}
 .jgrp.cur>.jng{color:var(--hd)}.jgrp.cur>.jng>svg:first-child{color:var(--navy)}
 .jgrp.solo .jng.on{background:var(--navy);color:#fff}.jgrp.solo .jng.on svg{color:#fff}
@@ -4068,8 +4069,11 @@ const STATE=/*@STATE*/null/*@END*/;
 /* نسخة الإطلاق: يحقن الخادم ما هو مغلق (worker/src/edition.js). null = المختبر: كل شيء ظاهر كما كان */
 const EDITION=/*@EDITION*/null/*@END*/;
 const edOff=(k,v)=>!!(EDITION&&(EDITION[k]||[]).includes(v));
+/* المنصة السابقة على /lab: رابط محفوظ لقسم لم يُنقل بعد يُفتح فيها للفريق */
+const ATLAB=/^\/lab\/?$/.test(location.pathname),toLab=()=>{if(!(EDITION&&EDITION.lab&&typeof SESSION!='undefined'&&SESSION))return false;location.replace(EDITION.lab+location.hash);return true};
 if(EDITION){document.documentElement.dataset.ed=EDITION.ed;const q=s=>document.querySelector(s);q('#hCouncil').before(q('#hNews'));q('#board').after(q('#hPartners'));
  /* روابط داخل اللوحة تشير لوحدات المختبر */const st=document.createElement('style');st.textContent=EDITION.mods.map(m=>`[onclick^="goMod('${m}'"]`).join(',')+'{display:none!important}';document.head.append(st)}
+if(ATLAB)document.body.insertAdjacentHTML('beforeend','<a class="labpill" href="/">أنت في المنصة السابقة · <b>فتح الجديدة</b></a>');
 const SHARED={asirPro:1,asirRoadmap:1,asirFieldPol:1,asirPolicies:1,asirTerms:1,asirDocs:1,asirComms:1,asirCommMem:1,asirEvents:1,asirProjects:1,asirCamps:1,asirCtypes:1,asirTrouble:1,asirRpSnaps:1,asirContent:1,asirGaps:1,asirSegNotes:1,asirDec:1,asirDecX:1,asirAPart:1,asirPartners:1,asirBoard2:1,asirImpact:1,asirLaunchOff:1,asirPlan:1,asirSubc:1,asirLists:1,asirSijam:1};
 /* wait: من ينتظر نتيجة الحفظ · merge: دمج التعارض لوحدة بعينها · saved: يُستدعى بعد كل حفظ مؤكد */
 const SYNC={on:!!STATE,ver:{},pend:{},t:{},busy:{},err:0,auth:0,tries:{},wait:{},merge:{},saved:{}};
@@ -5871,7 +5875,7 @@ let curPage=null;
 let curPath=null;
 function go(path){path=String(path).replace(/^#?\/?/,'');try{history.pushState(null,'','#/'+path)}catch(e){}route(path)}
 function route(path){document.body.classList.add('routed');
- const h=path!==undefined?path:decodeURIComponent((location.hash||'').replace(/^#\/?/,'')||(location.pathname||'').replace(/^\/|\/$|index\.html$/g,''));curPath=h;const[r,arg]=h.split('/'),pg=edOff('pages',r)?'nf':ROUTES[r]??(r?'nf':'home');
+ const h=path!==undefined?path:decodeURIComponent((location.hash||'').replace(/^#\/?/,'')||(ATLAB?'':location.pathname||'').replace(/^\/|\/$|index\.html$/g,''));curPath=h;const[r,arg]=h.split('/');if(edOff('pages',r)&&toLab())return;const pg=edOff('pages',r)?'nf':ROUTES[r]??(r?'nf':'home');
  if($('#portal').classList.contains('on'))closePortal();closeAll();
  curPg=pg;onScroll();typeof syncGaps=='function'&&syncGaps();
  $$('.page').forEach(x=>x.classList.toggle('on',x.dataset.page==pg));
@@ -8808,7 +8812,7 @@ const HDR={
 HDR.decisions=HDR_DEC;HDR.reports=HDR_RPT;
 
 /* ---------- shell ---------- */
-function adminEnter(sub){document.body.classList.add('inadmin');if(!KB||KB.err||(SESSION&&can('content')&&KB.items.length&&!('status' in KB.items[0])))kbLoad(true).then(()=>{if(['trcase','proj','content'].includes(ADM.mod)&&typeof renderAdmin=='function')renderAdmin()});sub=sub||'';const qi=sub.indexOf('?'),qs=qi<0?'':sub.slice(qi+1);sub=qi<0?sub:sub.slice(0,qi);const am=sub&&sub.match(/^assoc-(\d+)$/),cm=sub&&sub.match(/^comm-([\w-]+)$/),tm=sub&&sub.match(/^trcase-(\d+)$/),pm=sub&&sub.match(/^proj-([\w-]+)$/);if(am){ADM.aid=+am[1];ADM.mod='assoc'}else if(cm){ADM.cid=cm[1];ADM.mod='comm'}else if(tm){ADM.taid=+tm[1];ADM.mod='trcase'}else if(pm){ADM.pid=pm[1];ADM.mod='proj'}else if(sub&&/^(dec|camp|ev|pt|need|eng)-[\w-]+$/.test(sub)){const [m,i]=[sub.slice(0,sub.indexOf('-')),sub.slice(sub.indexOf('-')+1)];ADM[{dec:'decId',camp:'campId',ev:'evId',pt:'ptId',need:'needId',eng:'engId'}[m]]=i;ADM.mod=m}else if(sub&&MODS.some(m=>m[0]==sub))ADM.mod=sub;
+function adminEnter(sub){document.body.classList.add('inadmin');if(!KB||KB.err||(SESSION&&can('content')&&KB.items.length&&!('status' in KB.items[0])))kbLoad(true).then(()=>{if(['trcase','proj','content'].includes(ADM.mod)&&typeof renderAdmin=='function')renderAdmin()});sub=sub||'';const qi=sub.indexOf('?'),qs=qi<0?'':sub.slice(qi+1);sub=qi<0?sub:sub.slice(0,qi);const am=sub&&sub.match(/^assoc-(\d+)$/),cm=sub&&sub.match(/^comm-([\w-]+)$/),tm=sub&&sub.match(/^trcase-(\d+)$/),pm=sub&&sub.match(/^proj-([\w-]+)$/);if(am){ADM.aid=+am[1];ADM.mod='assoc'}else if(cm){ADM.cid=cm[1];ADM.mod='comm'}else if(tm){ADM.taid=+tm[1];ADM.mod='trcase'}else if(pm){ADM.pid=pm[1];ADM.mod='proj'}else if(sub&&/^(dec|camp|ev|pt|need|eng)-[\w-]+$/.test(sub)){const [m,i]=[sub.slice(0,sub.indexOf('-')),sub.slice(sub.indexOf('-')+1)];ADM[{dec:'decId',camp:'campId',ev:'evId',pt:'ptId',need:'needId',eng:'engId'}[m]]=i;ADM.mod=m}else if(sub&&MODS.some(m=>m[0]==sub))ADM.mod=sub;if(edOff('mods',ADM.mod)&&toLab())return;
  const q=new URLSearchParams(qs);ADM._routing=1;uRead(ADM.mod,q);if(RECTM[ADM.mod])ADM[RECTM[ADM.mod]]=q.get('dt')||'ov';ADM.rec=null;renderAdmin();if(q.get('open'))uOpen(q.get('open'),q.get('dt'));queueMicrotask(()=>ADM._routing=0);window.scrollTo(0,0)}
 function sideToggle(){if(innerWidth<=900){mnav();return}ADM.sideOpen=!ADM.sideOpen;SS('asirSide',ADM.sideOpen);renderAdmin()}
 document.addEventListener('keydown',e=>{if(e.key!='['||e.ctrlKey||e.metaKey||e.altKey||curPg!='admin'||!ADM.auth)return;const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;if(document.querySelector('.modal.on,#cmdk,#adrawer.on'))return;e.preventDefault();sideToggle()});
@@ -8847,7 +8851,7 @@ function renderAdmin(){
   <nav class="jnav"><div class="jtopi">${topHtml}</div>
   ${SV.length?`<div class="jpins"><h6>${I(P.star,'width:12px;height:12px')}المثبّتة</h6>${SV.map(m=>itemBtn([m,modName(m)])).join('')}</div>`:''}
   <h6 class="jws">مساحات العمل</h6>${visG.filter(g=>!g.top&&!g.bottom).map(grpHtml).join('')}</nav>
-  <div class="jfoot">${visG.filter(g=>g.bottom).map(grpHtml).join('')}${acct}</div></aside>`;
+  <div class="jfoot">${visG.filter(g=>g.bottom).map(grpHtml).join('')}${SESSION&&(ATLAB||(EDITION&&EDITION.lab))?`<a class="jng jlab" href="${ATLAB?'/#/admin':EDITION.lab+'#/admin'}" title="${ATLAB?'المنصة الجديدة':'المنصة السابقة'}">${I(P.apps,'width:18px;height:18px')}<span>${ATLAB?'المنصة الجديدة':'المنصة السابقة'}</span></a>`:''}${acct}</div></aside>`;
  const saved=ADM.saved.includes(ADM.mod);
  const ttl=ADM.mod=='content'?((CTSUB.content.find(c=>c[0]==ctCur)||[])[1]||modName('content')):modName(ADM.mod);
  const crumb=`<div class="jcrumb" aria-label="مسار التنقل">${G.top?'':`<span>${G.t}</span>`}${(()=>{const p=modParent(ADM.mod),ch=I(P.chev,'width:13px;height:13px;transform:scaleX(-1);color:#A3ABC4');const parts=[];if(p!=ADM.mod)parts.push(`<button class="lnk" onclick="goMod('${p}')">${modName(p)}</button>`);parts.push(`<b>${ADM.mod=='home'?'لوحتي':ttl}</b>`);return parts.map((x,i)=>(i||!G.top?ch:'')+x).join('')})()}</div>`;
