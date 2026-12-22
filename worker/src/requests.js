@@ -38,6 +38,11 @@ export async function checkGovs(env, arr) {
 }
 const list = (v) => { const a = Array.isArray(v) ? v.map((x) => String(x).trim()).filter(Boolean).slice(0, 20) : []; return a.length ? a : null; };
 
+// دليل في كل سطر، وآخر السطر رابطه
+const guides = (v) => { v = txt(1500)(v); if (!v) return null; const L = v.split('\n').map((x) => x.trim()).filter(Boolean); if (L.some((x) => !/\shttps:\/\/[^\s]+\.[^\s]+$/i.test(x))) fail(422, 'invalid', 'اكتب كل دليل في سطر: عنوانه ثم رابطه (يبدأ بـ https://)'); return L.join('\n'); };
+// رقم في كل سطر يبدأ به السطر: «16,200 مشوار نقل خيري»
+const nums = (v) => { v = txt(600)(String(v ?? '').replace(/[٠-٩]/g, (c) => c.charCodeAt(0) - 1632)); if (!v) return null; const L = v.split('\n').map((x) => x.trim()).filter(Boolean); if (L.length > 6) fail(422, 'invalid', 'ستة أرقام على الأكثر'); if (L.some((x) => !/^\+?\d[\d,.]*%?\s+\S/.test(x))) fail(422, 'invalid', 'ابدأ كل سطر بالرقم ثم وصفه، مثل: 16,200 مشوار نقل خيري'); return L.join('\n'); };
+
 export const UFIELDS = {
   short:     { l: 'الاسم المختصر', kind: 'profile', col: 'short_name', v: txt(80) },
   about:     { l: 'نبذة عن الجمعية', kind: 'profile', col: 'about', v: txt(400) },
@@ -73,6 +78,13 @@ export const UFIELDS = {
   scope:     { l: 'نطاق الخدمة', kind: 'profile', col: 'scope_type', v: oneOf(SCOPE_TYPES) },
   scopeGovs: { l: 'محافظات نطاق الخدمة', kind: 'profile', col: 'scope_govs', v: govList, json: true },
   branches:  { l: 'الفروع والمكاتب', kind: 'profile', col: 'branches', v: txt(300) },
+  // صفحة الجمعية العامة (0027): كلها اختيارية وتُنشر بعد مراجعة المجلس
+  vision:    { l: 'رؤية الجمعية', kind: 'profile', col: 'vision', v: txt(300), page: true },
+  nums:      { l: 'أرقام الجمعية', kind: 'profile', col: 'page_nums', v: nums, page: true },
+  numsSrc:   { l: 'مصدر الأرقام وفترتها', kind: 'profile', col: 'nums_src', v: txt(160), page: true },
+  awards:    { l: 'الجوائز والشهادات', kind: 'profile', col: 'awards', v: txt(800), page: true },
+  guides:    { l: 'أدلة تنشرها الجمعية', kind: 'profile', col: 'guides', v: guides, page: true },
+  visit:     { l: 'العنوان وساعات العمل للزوار', kind: 'profile', col: 'visit', v: txt(200), page: true },
   logo:      { l: 'شعار الجمعية', kind: 'profile', col: 'logo_key', file: { max: 5, types: ['image/png', 'image/svg+xml', 'image/jpeg', 'image/webp'] } },
   founded:   { l: 'تاريخ التأسيس', kind: 'assoc', col: 'founded_on', v: date },
   gov:       { l: 'المحافظة', kind: 'assoc', col: 'governorate_id', v: txt(40), gov: true },
@@ -103,6 +115,13 @@ export const UFIELDS = {
   repMobile: { l: 'جوال ممثل البيانات', kind: 'contact', col: 'rep_mobile', v: mobile, personal: true },
 };
 
+// أعمدة صفحة الجمعية (0027) قد لا تكون أُضيفت بعد: الحقول تختفي من النماذج إلى أن تُفعَّل، ولا يتعطل شيء
+let PAGE_COLS = false;
+export async function pageCols(env) {
+  if (!PAGE_COLS) PAGE_COLS = (await env.DB.prepare('PRAGMA table_info(association_profiles)').all()).results.some((c) => c.name === 'visit');
+  return PAGE_COLS;
+}
+
 export async function collectPersonal(env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'collect_personal'").first();
   return r && r.value === '1';
@@ -121,6 +140,8 @@ export async function currentValues(env, id, withPersonal) {
       WHERE a.id = ?1 AND a.deleted_at IS NULL`).bind(id).first();
   if (!a) fail(404, 'not_found', 'الجمعية غير موجودة');
   a.ben = a.ben ? JSON.parse(a.ben) : [];
+  a.page = await pageCols(env);
+  if (a.page) { const x = (await env.DB.prepare('SELECT vision, page_nums, nums_src, awards, guides, visit FROM association_profiles WHERE association_id = ?1').bind(id).first()) || {}; for (const [k, f] of Object.entries(UFIELDS)) if (f.page) a[k] = x[f.col] ?? null; }
   try { a.scopeGovs = a.scopeGovs ? JSON.parse(a.scopeGovs) : []; } catch { a.scopeGovs = []; }
   a.consent = !!a.consent;
   a.ncnpPending = a.ncnpPending ? JSON.parse(a.ncnpPending) : [];
@@ -291,6 +312,7 @@ export async function submitRequest(env, req, link) {
     const f = UFIELDS[k];
     if (!f || f.file) continue;
     if (f.personal && !personal) continue;
+    if (f.page && !cur.page) continue;
     const nv = f.v(raw);
     const ov = k === 'consent' ? (cur.consent ? 1 : 0) : cur[k] ?? null;
     if (JSON.stringify(nv ?? null) !== JSON.stringify(f.json ? (ov && ov.length ? ov : null) : ov)) changes[k] = { old: ov, new: nv };

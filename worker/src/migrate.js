@@ -32,3 +32,22 @@ export async function run0026(env, req, user) {
   await audit(env, req, user.email, 'update', 'fields', 'migration-0026', before, after);
   return { before, after, ran: stmts.length };
 }
+
+// 0027: أعمدة صفحة الجمعية العامة — إضافة فقط
+const C0027 = ['vision', 'page_nums', 'nums_src', 'awards', 'guides', 'visit'];
+export async function status0027(env, user) {
+  if (user.role !== 'admin') fail(403, 'forbidden', 'لمدير النظام فقط');
+  const has = (await env.DB.prepare('PRAGMA table_info(association_profiles)').all()).results.map((c) => c.name);
+  const missing = C0027.filter((c) => !has.includes(c));
+  return { applied: !missing.length, missing };
+}
+export async function run0027(env, req, user) {
+  const before = await status0027(env, user);
+  if (before.applied) return { ...before, ran: 0 };
+  const st = before.missing.map((c) => env.DB.prepare(`ALTER TABLE association_profiles ADD COLUMN ${c} TEXT`));
+  // إن كان سجل الهجرات موجوداً تُسجَّل فيه حتى لا تُعاد من سطر الأوامر
+  if (await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'd1_migrations'").first()) st.push(env.DB.prepare("INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0027_assoc_page.sql')"));
+  await env.DB.batch(st);
+  await audit(env, req, user.email, 'update', 'association_profiles', 'migration-0027', before, null);
+  return { ...(await status0027(env, user)), ran: before.missing.length };
+}

@@ -127,7 +127,7 @@ const axe = async (p, sel) => { if (!(await p.evaluate(() => typeof axe !== 'und
 
   // ── 6. الزائر لا يصل ──
   const anon = await (await b.newContext()).newPage();
-  for (const u of ['/api/diag/summary', '/api/associations/' + aid + '/assessments', '/api/assessments/' + d.id]) { const st = (await anon.request.get(BASE.replace('8787', '8789') + u)).status(); ok(st === 401 || st === 403, 'محمي للزائر ' + u + ' (' + st + ')'); }
+  for (const u of ['/api/diag/summary', '/api/associations/' + aid + '/assessments', '/api/assessments/' + d.id]) { const st = (await anon.request.get((process.env.VIS || BASE.replace('8787', '8789')) + u)).status(); ok(st === 401 || st === 403, 'محمي للزائر ' + u + ' (' + st + ')'); }
   ok(!errs.length, 'اللوحة بلا أخطاء ' + errs.join(' | '));
 
   // ── 7. حامل الرابط في الوضع الخاص يحمّل الخط (مرور ملفات البناء) ──

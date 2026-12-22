@@ -9,7 +9,7 @@
 export const FEATURES = {
   directory:   { st: 'live', t: 'دليل الجمعيات وملفاتها', mods: ['directory', 'assoc', 'overview', 'updates', 'quality', 'alerts'], pages: ['directory', 'association'] },
   news:        { st: 'live', t: 'أخبار المجلس وفعالياته', mods: ['content'], pages: ['news', 'read'] },
-  stories:     { st: 'live', t: 'تجارب مميزة', pages: ['stories'] },
+  stories:     { st: 'live', t: 'قصص الأثر', pages: ['stories'] },
   library:     { st: 'live', t: 'المكتبة المعرفية', pages: ['library', 'knowledge'] },
   contact:     { st: 'live', t: 'التواصل وطلبات التأسيس', mods: ['inbox'], pages: ['contact', 'found'] },
   council:     { st: 'live', t: 'المجلس وحوكمته', mods: ['board', 'docs', 'gaps'], pages: ['about', 'governance', 'board', 'brand'] },
