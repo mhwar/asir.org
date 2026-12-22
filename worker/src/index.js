@@ -7,7 +7,7 @@ import { json, errorResponse, fail, readJson, withHeaders } from './http.js';
 import * as keys from './keys.js';
 import { requireUser, requirePerm, can, authMode, previewLogin, previewLogoutCookie } from './auth.js';
 import * as db from './db.js';
-import { readState, writeState, bodyLimit } from './state.js';
+import { readState, writeState, bodyLimit, offKeys } from './state.js';
 import * as rq from './requests.js';
 import * as pf from './profile.js';
 import * as dg from './diag.js';
@@ -89,7 +89,7 @@ async function servePage(req, env, user, match) {
   const missing = match && match.lic && !pub.some((x) => String(x.lic) === match.lic);
   html = inject(html, 'PUB', bigJson(pub));
   html = inject(html, 'STATE', bigJson(await readState(env, user)));
-  html = inject(html, 'EDITION', safeJson(ed.clientEdition(env)));
+  html = inject(html, 'EDITION', safeJson(ed.clientEdition(env, offKeys(env))));
   if (user) {
     html = inject(html, 'RAW', bigJson(raw));
     html = inject(html, 'SESSION', safeJson({
@@ -126,7 +126,7 @@ async function servePortal(req, env, token) {
   html = inject(html, 'PUB', bigJson(pub));
   html = inject(html, 'RAW', '[]');
   html = inject(html, 'STATE', bigJson(await readState(env, null)));
-  html = inject(html, 'EDITION', safeJson(ed.clientEdition(env)));
+  html = inject(html, 'EDITION', safeJson(ed.clientEdition(env, offKeys(env))));
   html = inject(html, 'PORTAL', safeJson({ token, ...(await rq.portalPayload(env, link)) }));
   return withHeaders(new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'Set-Cookie': await rq.assetPassCookie(env) } }));
 }

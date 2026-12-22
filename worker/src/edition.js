@@ -38,4 +38,4 @@ export const kindOff = (env, kind) => isLaunch(env) && OFF.kinds.has(kind);
 export const stateOff = (env, key, module) => isLaunch(env) && OFF.mods.has(module) && !OFF.keep.has(key);
 
 /** ما يحتاجه المتصفح ليطابق الخادم؛ null في المختبر */
-export const clientEdition = (env) => (isLaunch(env) ? { ed: 'launch', mods: [...OFF.mods], pages: [...OFF.pages], kinds: [...OFF.kinds] } : null);
+export const clientEdition = (env, keys = []) => (isLaunch(env) ? { ed: 'launch', keys, mods: [...OFF.mods], pages: [...OFF.pages], kinds: [...OFF.kinds] } : null);

@@ -69,6 +69,9 @@ const MAX_BYTES = 256 * 1024;                          // بالحروف؛ ال�
 // حد جسم الطلب بالبايت: ضعف الحروف للعربية مع هامش لترميز JSON داخل JSON
 export const bodyLimit = (key) => Math.round(((STATE_KEYS[key] && STATE_KEYS[key].max) || MAX_BYTES) * 2.3);
 
+/** وحدات البيانات المغلقة في هذه النسخة: لا يحاول المتصفح حفظها */
+export const offKeys = (env) => Object.keys(STATE_KEYS).filter((k) => stateOff(env, k, STATE_KEYS[k].module));
+
 export async function readState(env, user) {
   const { results } = await env.DB.prepare('SELECT key, value, version, updated_by, updated_at FROM app_state').all();
   const out = {};
