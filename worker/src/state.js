@@ -1,6 +1,7 @@
 // Shared team state per dashboard module, stored as versioned JSON documents.
 import { fail } from './http.js';
 import { can } from './auth.js';
+import { stateOff } from './edition.js';
 
 // key -> { module: permission module, public: shown on the public site }
 // ما يظهر للزائر من asirPro: لا بريد ولا جوال ولا تفاصيل احتياجات
@@ -18,6 +19,14 @@ function proPublic(v) {
     experts: experts.filter((e) => e.pub).map((e) => ({ id: e.id, n: e.n, ttl: e.ttl, areas: e.areas || [], fmts: e.fmts || [], gov: e.gov || '' })),
     showcase: done.filter((g) => g.pubOk).slice(0, 24).map((g) => ({ id: g.id, fmt: g.fmt, area: g.area, title: g.title, an: g.an, gov: g.gov, out: g.out, story: g.story || '', hours: hrs(g), at: (g.deliv && g.deliv.at) || g.upd })),
   };
+}
+
+// ما يظهر للزائر من المحتوى: المنشور فقط. معرّفات المسودات تُضاف إلى المحذوف كي لا تعيدها نسخة الكود المرجعية منشورةً،
+// وشريط الإعلان لا يُرسل إلا وهو مفعّل.
+function contentPublic(v) {
+  const items = v.items || [], hidden = items.filter((x) => x && x.st !== 'pub').map((x) => x.id);
+  const { items: _i, del, bar, ...rest } = v;
+  return { ...rest, items: items.filter((x) => x && x.st === 'pub'), del: [...new Set([...(del || []), ...hidden])], ...(bar && bar.on && bar.text ? { bar } : {}) };
 }
 
 export const STATE_KEYS = {
@@ -40,7 +49,7 @@ export const STATE_KEYS = {
   asirImpact:    { module: 'board', public: true },
   asirLaunchOff: { module: 'launch' },
   asirRoadmap:   { module: 'launch' },                 // خطة البناء واختبارات القبول والمقترحات
-  asirContent:   { module: 'content', public: true },
+  asirContent:   { module: 'content', public: true, pub: contentPublic, max: 900 * 1024 }, // الأخبار والفعاليات والتجارب: المنشور فقط للزائر
   asirCtypes:    { module: 'cset', public: true },     // مجالات الاستشارة (تظهر في صفحة الحجز)
   asirPro:       { module: 'pro', public: true, pub: proPublic }, // التطوع الاحترافي: للزائر أرقام مجمّعة وخبراء وافقوا على الظهور ومخرجات وافقت الجمعية على نشرها فقط
   asirTrouble:   { module: 'trouble' },                // الجمعيات المتعثرة — للفريق فقط
@@ -56,14 +65,19 @@ function planNoCost(v) {
   const I = ((v.plan && v.plan.I) || []).map((i) => { const { cost, spent, ...r } = i; return r; });
   return { ...v, noCost: true, plan: v.plan ? { ...v.plan, I } : v.plan };
 }
-const MAX_BYTES = 256 * 1024;
+const MAX_BYTES = 256 * 1024;                          // بالحروف؛ الحرف العربي بايتان
+// حد جسم الطلب بالبايت: ضعف الحروف للعربية مع هامش لترميز JSON داخل JSON
+export const bodyLimit = (key) => Math.round(((STATE_KEYS[key] && STATE_KEYS[key].max) || MAX_BYTES) * 2.3);
+
+/** وحدات البيانات المغلقة في هذه النسخة: لا يحاول المتصفح حفظها */
+export const offKeys = (env) => Object.keys(STATE_KEYS).filter((k) => stateOff(env, k, STATE_KEYS[k].module));
 
 export async function readState(env, user) {
   const { results } = await env.DB.prepare('SELECT key, value, version, updated_by, updated_at FROM app_state').all();
   const out = {};
   for (const r of results) {
     const spec = STATE_KEYS[r.key];
-    if (!spec) continue;
+    if (!spec || stateOff(env, r.key, spec.module)) continue;
     // صاحب الصلاحية يرى القيمة كاملة؛ غيره (زائر أو مستخدم بلا صلاحية على الوحدة) يرى الجزء العام فقط إن كانت الوحدة عامة
     const full = user && can(user, spec.module);
     const team = !full && user && spec.team;                 // عضو فريق مسجّل بلا صلاحية الوحدة: نسخة الفريق
@@ -78,12 +92,12 @@ export async function readState(env, user) {
 
 export async function writeState(env, user, key, body) {
   const spec = STATE_KEYS[key];
-  if (!spec) fail(404, 'unknown_key', 'وحدة غير معروفة');
+  if (!spec || stateOff(env, key, spec.module)) fail(404, 'unknown_key', 'وحدة غير معروفة');
   if (!can(user, spec.module, 'write')) fail(403, 'forbidden', 'لا تملك صلاحية لهذا الإجراء');
   if (spec.ro) fail(405, 'read_only', 'هذا القسم يُحدَّث من مساره الخاص');
   const value = body && body.value;
   if (typeof value !== 'string') fail(422, 'invalid', 'القيمة يجب أن تكون نص JSON');
-  if (value.length > MAX_BYTES) fail(413, 'payload_too_large', 'حجم البيانات أكبر من المسموح');
+  if (value.length > (spec.max || MAX_BYTES)) fail(413, 'payload_too_large', 'حجم البيانات أكبر من المسموح');
   try { JSON.parse(value); } catch { fail(422, 'invalid', 'صيغة JSON غير صحيحة'); }
   const expected = Number(body.version) || 0;
 

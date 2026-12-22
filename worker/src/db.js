@@ -1,4 +1,5 @@
 // Data access. All SQL lives here; routes never build SQL strings from input.
+import { essFacts } from './essentials.js';
 import { fail } from './http.js';
 
 export async function audit(env, req, actor, action, entity, entityId, before, after) {
@@ -170,6 +171,7 @@ export function dataIssues(a, c) {
 }
 
 // ─── page payload in the exact shapes the 0.28 front-end expects ─────────
+// 29: ما يلزم لحساب البيانات الأساسية في السجل (essentials.js)
 // مؤشرات الصحة v2 (27): حقائق غير شخصية لكل جمعية — وجود البيانات وحالة التفعيل، لا الأسماء ولا التواصل
 export function healthFacts(p, c) {
   let ver = {}; try { ver = p.verified_json ? JSON.parse(p.verified_json) : {}; } catch { ver = {}; }
@@ -217,6 +219,7 @@ export async function pagePayload(env) {
     a.closed_on || '', a.closure_reason || '', P[a.id] && P[a.id].logo_key ? `/u-logo/${a.id}` : '', (P[a.id] && P[a.id].about) || '',
     healthFacts(P[a.id] || {}, c),
     scopeOf(P[a.id] || {}),
+    essFacts(P[a.id] || {}, c),
   ]; });
   // public list — published and not closed
   // سياسة الحقول من اللوحة (asirFieldPol): ظهور بيانات التواصل في الموقع — pub دائماً، con بموافقة الجمعية، int أبداً

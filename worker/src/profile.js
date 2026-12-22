@@ -2,6 +2,7 @@
 import { fail } from './http.js';
 import { audit, updateAssociation, getAssociation, dataIssues, resolveFlags, FLAG_KINDS } from './db.js';
 import { UFIELDS, checkGovs } from './requests.js';
+import { stamp, itemsOfCols } from './essentials.js';
 
 const NOW = "strftime('%Y-%m-%dT%H:%M:%SZ','now')";
 const PROFILE = { short: 'short_name', about: 'about', web: 'website', social: 'social', ben: 'beneficiaries', progs: 'programs', staff: 'staff_count', vols: 'volunteers_count', volHours: 'vol_hours', phone: 'phone_official', address: 'address', postal: 'postal_code', pobox: 'po_box', donate: 'donate_url', volOpps: 'vol_opps', volYear: 'vol_year', benef: 'beneficiaries_count', assembly: 'last_assembly_on', finYear: 'fin_year', revBand: 'revenue_band',
@@ -120,6 +121,13 @@ export async function saveFull(env, req, user, id, body) {
       const r = await env.DB.prepare(`UPDATE associations SET contact_consent = ?2, contact_consent_at = ${NOW}, updated_at = ${NOW} WHERE id = ?1 AND contact_consent != ?2`).bind(id, want).run();
       if (r.meta.changes) { await audit(env, req, user.email, 'update', 'associations', id, { contact_consent: 1 - want }, { contact_consent: want }); changed.push('contact_consent'); }
     }
+  }
+  // البيانات الأساسية: ما أُكد في هذا الحفظ يُختم بمصدره، وما تغيّر بلا تأكيد يعود «غير مؤكد»
+  {
+    const items = body.verify && Array.isArray(body.verify.items) ? body.verify.items : [];
+    const src = body.verify && VERIFY_SRC.includes(body.verify.src) ? body.verify.src : 'اتصال';
+    const done = await stamp(env, id, { confirm: items, changed: itemsOfCols(changed), by: user.email, src });
+    if (done.length) { await audit(env, req, user.email, 'verify', 'association_profiles', id, null, { items: done, src }); changed.push('verified_json'); }
   }
   await resolveFlags(env, id, changed.filter((c) => !/_id$|_on$|^name_ar$|^license_no$/.test(c)));
   return { changed };

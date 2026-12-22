@@ -7,9 +7,10 @@ import { json, errorResponse, fail, readJson, withHeaders } from './http.js';
 import * as keys from './keys.js';
 import { requireUser, requirePerm, can, authMode, previewLogin, previewLogoutCookie } from './auth.js';
 import * as db from './db.js';
-import { readState, writeState } from './state.js';
+import { readState, writeState, bodyLimit, offKeys } from './state.js';
 import * as rq from './requests.js';
 import * as pf from './profile.js';
+import { stamp, itemsOfCols } from './essentials.js';
 import * as dg from './diag.js';
 import { diagPage } from './diagpage.js';
 import { brandApi, serveBrand } from './brand.js';
@@ -23,6 +24,7 @@ import * as ts from './turnstile.js';
 import * as ncnp from './ncnp.js';
 import * as sj from './sijam.js';
 import * as mig from './migrate.js';
+import * as ed from './edition.js';
 
 const MARK = (name) => [`/*@${name}*/`, '/*@END*/'];
 
@@ -88,6 +90,7 @@ async function servePage(req, env, user, match) {
   const missing = match && match.lic && !pub.some((x) => String(x.lic) === match.lic);
   html = inject(html, 'PUB', bigJson(pub));
   html = inject(html, 'STATE', bigJson(await readState(env, user)));
+  html = inject(html, 'EDITION', safeJson(ed.clientEdition(env, offKeys(env))));
   if (user) {
     html = inject(html, 'RAW', bigJson(raw));
     html = inject(html, 'SESSION', safeJson({
@@ -124,6 +127,7 @@ async function servePortal(req, env, token) {
   html = inject(html, 'PUB', bigJson(pub));
   html = inject(html, 'RAW', '[]');
   html = inject(html, 'STATE', bigJson(await readState(env, null)));
+  html = inject(html, 'EDITION', safeJson(ed.clientEdition(env, offKeys(env))));
   html = inject(html, 'PORTAL', safeJson({ token, ...(await rq.portalPayload(env, link)) }));
   return withHeaders(new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'Set-Cookie': await rq.assetPassCookie(env) } }));
 }
@@ -251,7 +255,7 @@ async function authRoutes(req, env, url) {
 
 const idFrom = (s) => { const n = Number(s); if (!Number.isInteger(n) || n < 1) fail(400, 'bad_id', 'معرّف غير صالح'); return n; };
 
-async function api(req, env, url) {
+async function api(req, env, url, site = env) {
   const path = url.pathname.replace(/\/+$/, '');
   const m = req.method;
 
@@ -278,6 +282,7 @@ async function api(req, env, url) {
     const origin = req.headers.get('Origin');
     if (origin && origin !== url.origin) fail(403, 'bad_origin', 'مصدر الطلب غير مسموح');
     const body = await readJson(req);
+    if (body && ed.kindOff(site, body.kind) && !(await requireUser(req, env).catch(() => null))) fail(404, 'not_available', 'هذه الخدمة غير متاحة حالياً');
     const v = await ts.verify(env, req, body && body.ts);
     if (v === 'unverified' && body) body.details = { ...(body.details && typeof body.details === 'object' ? body.details : {}), _ts: 'unverified' };
     return json(await msg.submitMessage(env, req, body), 201);
@@ -416,6 +421,7 @@ async function api(req, env, url) {
     if (m === 'PATCH') {
       requirePerm(user, 'directory', 'write');
       const diff = await db.updateAssociation(env, id, await readJson(req));
+      await stamp(env, id, { changed: itemsOfCols(Object.keys(diff.after)) }); // قيمة تغيّرت هنا لم تعد مؤكدة
       if (Object.keys(diff.after).length) await db.audit(env, req, user.email, 'update', 'associations', id, diff.before, diff.after);
       return json({ data: await db.getAssociation(env, id), changed: Object.keys(diff.after) });
     }
@@ -448,7 +454,7 @@ async function api(req, env, url) {
   }
   const sm = path.match(/^\/api\/state\/([A-Za-z0-9]+)$/);
   if (sm && m === 'PUT') {
-    const body = await readJson(req, 300 * 1024);
+    const body = await readJson(req, bodyLimit(sm[1]));
     const r = await writeState(env, user, sm[1], body);
     if (!r.unchanged) {
       const cap = (v) => (v && v.length > 100_000 ? v.slice(0, 100_000) : v);
@@ -513,21 +519,21 @@ async function api(req, env, url) {
 
 export default {
   // Cron يومي (wrangler.toml → [triggers]): يحسب التنبيهات ويخزّنها
-  async scheduled(event, env, ctx) { ctx.waitUntil(al.computeAlerts(env).catch((e) => console.error('alerts', e))); },
+  async scheduled(event, env, ctx) { ctx.waitUntil(al.computeAlerts(ed.labEnv(env)).catch((e) => console.error('alerts', e))); },
   async fetch(req, env) {
-    const url = new URL(req.url);
+    const url = new URL(req.url), lab = ed.labEnv(env);
     try {
       if (url.pathname.startsWith('/api/brand')) { const r = await brandApi(req, env, url); if (r) return r; }
-      if (url.pathname.startsWith('/api/')) return await api(req, env, url);
+      if (url.pathname.startsWith('/api/')) return await api(req, lab, url, env);
       if (url.pathname.startsWith('/auth/')) return (await authRoutes(req, env, url)) || json({ error: { code: 'not_found' } }, 404);
       const km = url.pathname.match(/^\/k\/([A-Za-z0-9_-]{20,64})\/?$/);
       if (km) return await serveKey(req, env, url, km[1]);
       const dpm = url.pathname.match(/^\/d\/([A-Za-z0-9_-]{20,64})\/?$/);
-      if (dpm) return await serveDiag(req, env, dpm[1]);
+      if (dpm) return await serveDiag(req, lab, dpm[1]);
       const dtm = url.pathname.match(/^\/d\/t\/(\d+)\/?$/);
-      if (dtm) return await serveDiagTeam(req, env, Number(dtm[1]));
+      if (dtm) return await serveDiagTeam(req, lab, Number(dtm[1]));
       const pm = url.pathname.match(/^\/u\/([A-Za-z0-9_-]{20,64})\/?$/);
-      if (pm) return await servePortal(req, env, pm[1]);
+      if (pm) return await servePortal(req, lab, pm[1]);
       const bm = url.pathname.match(/^\/brand\/([a-z0-9-]+)$/);
       if (bm) return withHeaders(await serveBrand(env, bm[1]));
       // شعار المجلس عام (حزمة الهوية): يُعرض في صفحة رمز الدخول قبل أي تحقق
@@ -538,7 +544,21 @@ export default {
       if (url.pathname === '/robots.txt') return seo.robots(env, url);
       if (url.pathname === '/sitemap.xml') return seo.sitemap(env, url, env.SITE_MODE === 'public' ? (await db.pagePayload(env)).pub : []);
 
-      const match = seo.matchPage(url.pathname);
+      // المنصة السابقة كاملة على /lab: للفريق فقط حتى بعد فتح الموقع للعامة
+      if (ed.isLaunch(env) && url.pathname.replace(/\/$/, '') === ed.LAB_PATH) {
+        if (url.pathname !== ed.LAB_PATH) return Response.redirect(url.origin + ed.LAB_PATH + url.search, 302);
+        let u;
+        try { u = await requireUser(req, lab); } catch (e) { return await deniedPage(e, env); }
+        await noteLogin(req, env, u);
+        const res = await servePage(req, lab, u, seo.matchPage('/'));
+        res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+        return res;
+      }
+
+      const match = seo.matchPage(url.pathname, env);
+      // رابط محفوظ لصفحة لم تجهز بعد: الفريق يُحوَّل إلى المنصة السابقة، والزائر يرى أنها غير موجودة
+      const old = !match && seo.matchPage(url.pathname, lab);
+      if (old && (await requireUser(req, env).catch(() => null))) return Response.redirect(`${url.origin}${ed.LAB_PATH}#${old.path}`, 302);
       const isPage = !!match;
       if (env.SITE_MODE === 'public') {
         if (SITE_ASSET.test(url.pathname)) return await serveSiteAsset(req, env, url);

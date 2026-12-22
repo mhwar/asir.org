@@ -1,6 +1,7 @@
 // Authentication: Cloudflare Access (email one-time PIN) verified here, then the
 // email is matched against the `users` table. Access is the front door; this
 // check is the second lock, so a misconfigured Access policy still lets no one in.
+import { offMods } from './edition.js';
 import { fail } from './http.js';
 import { emailFromLinkCookie } from './keys.js';
 
@@ -133,10 +134,12 @@ export async function requireUser(req, env) {
   const { results } = await env.DB.prepare('SELECT module, access FROM role_permissions WHERE role_key = ?1').bind(user.role).all();
   user.perms = new Map(results.map((r) => [r.module, r.access]));
   user.authMode = mode;
+  user.off = offMods(env);  // وحدات المختبر مغلقة في نسخة الإطلاق مهما كانت الصلاحية
   return user;
 }
 
 export function can(user, module, access = 'read') {
+  if (user.off && user.off.has(module)) return false;
   const a = user.perms.get(module) || user.perms.get('*');
   return access === 'read' ? !!a : a === 'write';
 }

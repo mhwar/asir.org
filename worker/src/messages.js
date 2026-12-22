@@ -4,7 +4,7 @@ import { audit } from './db.js';
 
 const KINDS = ['general', 'consult', 'founding', 'partner', 'suggest', 'join', 'evreg'];
 // أنواع تُخزَّن في details._k دون تعديل قيد الجدول (طلبات الخصوصية من صفحة سياسة الخصوصية)
-const SUBKINDS = ['privacy', 'expert', 'need'];  // تُخزَّن بنوع general مع details._k (قيد CHECK في الجدول)
+const SUBKINDS = ['privacy', 'expert', 'need', 'update', 'assoc'];  // تُخزَّن بنوع general مع details._k (قيد CHECK في الجدول)
 const outKind = (m, d) => (d && SUBKINDS.includes(d._k) ? d._k : m.kind);
 const STATUSES = ['new', 'progress', 'done', 'archived'];
 const clip = (v, n) => (v == null ? null : String(v).trim().slice(0, n) || null);

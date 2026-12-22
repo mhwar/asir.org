@@ -1,6 +1,7 @@
 // Association update links + update requests + council review.
 import { fail } from './http.js';
 import { audit, updateAssociation, dataIssues, healthFacts } from './db.js';
+import { stamp, itemsOfReq } from './essentials.js';
 
 const NOW = "strftime('%Y-%m-%dT%H:%M:%SZ','now')";
 const enc = new TextEncoder();
@@ -416,6 +417,8 @@ export async function reviewRequest(env, req, user, id, body) {
     ).bind(r.association_id, ...cols.map((c) => contact[c])).run();
     await audit(env, req, user.email, 'update', 'association_contacts', r.association_id, null, { fields: cols, via_request: id });
   }
+  // ما أرسلته الجمعية واعتمده الفريق مؤكد من مصدره، والتصنيف يؤكده المراجع
+  await stamp(env, r.association_id, { confirm: [...itemsOfReq(apply), ...(body.field_id ? ['cls'] : [])], by: user.email, src: 'رابط التحديث' });
   const all = Object.keys(changes).length;
   const status = !apply.length ? 'rejected' : apply.length === all ? 'approved' : 'partial';
   await env.DB.prepare(
