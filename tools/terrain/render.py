@@ -7,7 +7,7 @@
   sarawat.webp، sarawat-m.webp   منظر السروات من السودة (42.37 شرقًا، 18.25 شمالًا) للشاشة وللجوال
   asir.webp، asir-d.webp         تضاريس المنطقة فاتحة وداكنة، على إسقاط tools/geo_project.py، x 100-940 وy 50-1040
   model.webp، model-m.webp       مجسم المنطقة في أول الصفحة. ومعه تُكتب في data/geo.json ارتفاعات شبكة النقاط (dots.h)
-                                 وزاوية النظر (view)، ومنها يحسب المتصفح موضع كل جمعية فوق المجسم.
+                                 وزاوية النظر وحدود المحافظات عليها (view)، ومنها يحسب المتصفح موضع كل جمعية فوق المجسم.
                                  شغّله بعد tools/map_grid.cjs إن تغيّرت الشبكة.
 مربعات الارتفاع تُنزَّل مرة وتُحفظ في TERRAIN_CACHE (الافتراضي مجلد مؤقت) ولا تُرفع إلى المستودع.
 """
@@ -162,12 +162,44 @@ def model(az=18, el=35, dist=620000, ex=5, W=1900, pad=24, N=4200, fine=1.5, nig
     deep = np.clip(below / 130 / fine, 0, 1)[..., None]
     img = np.where(wall[..., None], np.array([28, 48, 180]) * (1 - deep) + np.array(night) * deep, img)
     img = np.where(sky[..., None], np.array(night, float), img)
-    save(img, (size, int(H / fine)), 'model', 80)
-    save(img, (size // 2, int(H / fine) // 2), 'model-m', 78)
+    # حدود المحافظات على التضاريس نفسها: حيث يتغير رقم المحافظة بين بكسل وجاره، وحافة المنطقة أوضح
+    ids = Image.new('L', (4000, 4400))
+    num = lambda s: [(float(x), float(y)) for x, y in re.findall(r'(-?[\d.]+),(-?[\d.]+)', s)]
+    for i, gv in enumerate(GEO['govs']):
+        for ring in gv['d'].split('M')[1:]:
+            ImageDraw.Draw(ids).polygon([(x * 4, y * 4) for x, y in num(ring)], fill=i + 1)
+    ids = np.asarray(ids)
+    gid = ids[np.clip(((5517.3 - 260.83 * la) * 4).astype(int), 0, 4399), np.clip(((246.48 * lo - 10048.5) * 4).astype(int), 0, 3999)].astype(int)
+    gid = np.where(sky | wall, -1, gid)
+    def lines(px):
+        a, b = np.zeros((H, W), bool), np.zeros((H, W), bool)
+        for ax in (0, 1):
+            n = np.roll(gid, 1, ax)
+            a |= (gid != n) & (gid > 0) & (n > 0)
+            b |= (gid != n) & ((gid < 0) | (n < 0))
+        grow = lambda m, k: np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(k)).filter(ImageFilter.GaussianBlur(.8))) / 255.
+        top_only = np.where(sky | wall, .0, 1.)
+        w = np.maximum(grow(a, px) * .62, grow(b, px) * .8 * top_only)[..., None]
+        return img * (1 - w) + np.array([176, 220, 255.]) * w
+    save(lines(3), (size, int(H / fine)), 'model', 80)
+    save(lines(5), (size // 2, int(H / fine) // 2), 'model-m', 78)
     # ارتفاع كل خانة في شبكة النقاط بمئات الأمتار: حرف واحد يبدأ من "0"
     D = GEO['dots']
     D['h'] = [''.join('.' if c == '.' else chr(48 + int(round(float(sample(wide, np.array((D['x'] + i * D['s'] + (n % 2) * D['s'] / 2 + 10048.5) / 246.48), np.array((5517.3 - D['y'] - n * D['s'] * math.sqrt(3) / 2) / 260.83))) / 100))) for i, c in enumerate(r)) for n, r in enumerate(D['r'])]
     GEO['view'] = dict(w=size, h=int(H / fine), x=round(clon, 5), y=round(clat, 5), kx=round(KX), ky=KY, sin=round(sa, 6), cos=round(ca, 6), alt=round(alt), ex=ex, k=round(k / fine, 2), ox=round(ox / fine, 2), oy=round(oy / fine, 2))
+    # حدود كل محافظة على الصورة، مبسّطة، للمس والمؤشر فقط
+    def flat(ring):
+        q = np.array(num(ring))
+        lo, la = (q[:, 0] + 10048.5) / 246.48, (5517.3 - q[:, 1]) / 260.83
+        dx, dy = (lo - clon) * KX, (la - clat) * KY
+        F = dx * sa + dy * ca
+        z = np.stack([(dx * ca - dy * sa) / F * k + ox, (alt - sample(wide, lo, la) * ex) / F * k + oy], 1) / fine
+        out = [z[0]]
+        for v in z[1:]:
+            if np.hypot(*(v - out[-1])) > 9:
+                out.append(v)
+        return 'M' + 'L'.join('%d,%d' % tuple(v) for v in out) + 'Z'
+    GEO['view']['g'] = [''.join(flat(r) for r in gv['d'].split('M')[1:]) for gv in GEO['govs']]
     GEOF.write_text(json.dumps(GEO, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
 
 

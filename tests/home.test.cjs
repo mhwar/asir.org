@@ -10,10 +10,15 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   const total = await p.evaluate(() => assoc.length);
   const N = () => n('#lhR1 b'), hot = () => p.locator('#lhDm circle:not(.off)').count(), clear = () => p.click('#lhR1 [data-lc]');
   ok(await N() == total && await p.locator('#lhDm circle').count() == total, 'المجموع والنقاط من البيانات الحية ' + total);
-  // مجسم الترحيب: ضوء لكل جمعية داخل الصورة، والعنوان من البيانات، والبحث يضيء المطابق وحده
-  const M0 = await p.evaluate(() => { const b = document.querySelector('#lhMd').getBoundingClientRect(), C = [...document.querySelectorAll('#lhMd circle')].map((e) => e.getBoundingClientRect()); return { n: C.length, out: C.filter((c) => c.x < b.x || c.right > b.right || c.y < b.y || c.bottom > b.bottom).length, h: document.querySelector('.lh-a h1').textContent }; });
-  ok(M0.n == total && !M0.out && M0.h.startsWith(total + ' '), 'مجسم الترحيب: ضوء لكل جمعية ' + JSON.stringify(M0));
-  await p.fill('#lhQ', 'أيتام'); const lit = await p.evaluate(() => [document.querySelectorAll('#lhMd .hot').length, lhHit('أيتام').length]); ok(lit[0] == lit[1] && lit[0] > 0, 'البحث يضيء الجمعيات المطابقة ' + lit); await p.fill('#lhQ', ''); ok(await p.locator('#lhMd .off').count() == 0, 'مسح البحث يعيد كل الأضواء');
+  // مجسم الترحيب: عدد كل محافظة داخل حدودها، والعنوان من البيانات، والبحث يضيء المحافظات التي فيها نتائج
+  const nums = () => p.evaluate(() => [...document.querySelectorAll('#lhMd .lh-bm')].map((e) => { const r = e.querySelector('.nu').getBoundingClientRect(); return { g: GEO.govs[e.dataset.hg].ar, n: +e.querySelector('.nu').textContent, in: r.x >= 0 && r.right <= innerWidth, lit: !!document.querySelector(`#lhMd .lh-hp.lit[data-hg="${e.dataset.hg}"]`) }; }));
+  const B0 = await nums(), sum = (L) => L.reduce((a, b) => a + b.n, 0), real = await p.evaluate(() => Object.fromEntries(GEO.govs.map((g) => [g.ar, assoc.filter((a) => a.gov == g.ar).length])));
+  ok(sum(B0) == total && B0.every((b) => b.n == real[b.g] && b.in && !b.lit), 'مجسم الترحيب: كل محافظة بعددها داخل الشاشة ' + sum(B0));
+  ok((await p.textContent('.lh-a h1')).startsWith(total + ' '), 'العنوان من عدد الجمعيات');
+  ok(await p.evaluate(() => document.querySelectorAll('#lhMd .lh-hp').length == GEO.govs.length), 'حدود كل المحافظات على المجسم');
+  await p.fill('#lhQ', 'أيتام'); const B1 = await nums(), want = await p.evaluate(() => lhHit('أيتام').length); ok(sum(B1) == want && want > 0 && B1.every((b) => b.lit == b.n > 0), 'البحث يضيء المحافظات التي فيها نتائج ' + want);
+  await p.fill('#lhQ', ''); const B2 = await nums(); ok(sum(B2) == total && B2.every((b) => !b.lit), 'مسح البحث يعيد كل الأعداد');
+  { const q = await p.context().newPage(); await q.goto(p.url()); await q.waitForSelector('#lhMd .lh-bm'); await q.waitForTimeout(2600); const i = await q.evaluate(() => GEO.govs.findIndex((g) => g.ar == 'تثليث')); await q.locator(`#lhMd .lh-gw[data-hg="${i}"]`).click({ force: true }); await q.waitForTimeout(900); ok(await q.evaluate(() => curPg == 'directory' && FL.gov.join() == 'تثليث'), 'اختيار محافظة من المجسم يفتح جمعياتها'); await q.close(); }
   // كل محافظة لها ترخيص تظهر في القائمة، وأعداد الأسماء على الخريطة من الدليل
   ok(await p.locator('#lhGv option').count() == await p.evaluate(() => ALLG.length) + 1, 'كل المحافظات في القائمة');
   // لا نقطة تحت اسم، ولا اسم فوق اسم، وما غاب اسمه لا يتجاوز محافظتين
