@@ -10,7 +10,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   const vis = (s) => v.evaluate((s) => { const e = document.querySelector(s); return !!e && e.checkVisibility(); }, s);
   // 1) الرئيسية
   const seq = await v.evaluate(() => [...document.querySelectorAll('#lhome>section,[data-page=home]>:not(#lhome)')].filter((e) => e.checkVisibility() && e.offsetHeight > 40).map((e) => (e.id || e.className).split(' ')[0]));
-  ok(JSON.stringify(seq) == JSON.stringify(['lh-hero', 'lhServ', 'lhImpact', 'lhStories', 'lhNews', 'lhPart', 'lhCt']), 'ترتيب أقسام الرئيسية ' + seq);
+  ok(JSON.stringify(seq) == JSON.stringify(['lh-hero', 'lhSup', 'lhServ', 'lhImpact', 'lhStories', 'lhNews', 'lhPart', 'lhCt']), 'ترتيب أقسام الرئيسية ' + seq);
   ok(await v.evaluate(() => document.querySelectorAll('#lhNw a').length) == 7, 'خبر رئيسي وستة بعده');
   const menu = await v.evaluate(() => [...document.querySelectorAll('#nav a')].filter((a) => a.checkVisibility()).map((a) => a.textContent.trim()));
   ok(menu.join('|') == 'دليل الجمعيات|الخدمات|قصص الأثر|الأخبار|المكتبة المعرفية|عن المجلس|تواصل معنا', 'القائمة العليا ' + menu.join('|'));

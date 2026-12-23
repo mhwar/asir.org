@@ -1,4 +1,4 @@
-// الصفحة الرئيسية لنسخة الإطلاق: الخريطة والبطاقة والتصنيفات تتحرك معاً، والبحث، والرسائل تصل فعلاً إلى الصندوق
+// الصفحة الرئيسية لنسخة الإطلاق: البحث والخريطة والمجالات والجهات المشرفة تعمل معاً، والبحث، والرسائل تصل فعلاً إلى الصندوق
 // التشغيل: BASE = فريق (launch)، PUB = زائر (launch + SITE_MODE=public)
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://127.0.0.1:8787', PUB = process.env.PUB || 'http://127.0.0.1:8789';
@@ -8,24 +8,36 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   const open = async (o) => { const p = await (await b.newContext({ viewport: { width: 1440, height: 900 }, ...o })).newPage(); p.on('pageerror', (e) => errs.push(e.message)); await p.goto(PUB + '/'); await p.waitForTimeout(900); return p; };
   const p = await open(), t = (s) => p.locator(s).first().innerText(), n = async (s) => parseInt((await t(s)).replace(/\D/g, ''));
   const total = await p.evaluate(() => assoc.length);
-  ok(await n('#lhCard .lh-top>b') == total, 'المجموع من البيانات الحية ' + total);
-  // كل محافظة لها ترخيص تظهر في القائمة، ومجموع الأعداد يساوي الإجمالي
-  await p.click('#lhCard [data-la]'); const rows = await p.$$eval('#lhCard .lh-row b', (B) => B.map((x) => +x.textContent));
-  ok(rows.length == await p.evaluate(() => ALLG.length) && rows.reduce((a, c) => a + c, 0) == await p.evaluate(() => assoc.filter((a) => a.gov != 'غير محددة').length), 'كل المحافظات: ' + rows.length);
-  // تصنيف ثم فرعي ثم محافظة: الأعداد الثلاثة متفقة
-  await p.click('.lh-tile >> nth=2'); const g1 = await p.evaluate(() => LH.f), c1 = await n('#lhCard .lh-top>b'); ok(c1 == await p.evaluate((g) => assoc.filter((a) => a.grp == g).length, g1), 'تصفية بالتصنيف: ' + g1 + ' ' + c1);
-  ok(await p.locator('.lh-tile[aria-pressed=true]').count() == 1 && await p.locator('#lhSub .lh-chs button').count() > 0, 'التصنيفات الفرعية تظهر');
-  await p.click('#lhSub .lh-chs button >> nth=0'); const s1 = await p.evaluate(() => [LH.a, LH.b]); ok(s1.some(Boolean) && await p.locator('#lhSub [aria-pressed=true]').count() == 1, 'اختيار تصنيف فرعي ' + s1);
-  await p.evaluate(() => document.querySelector('#lhMap .p[data-i="0"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))); const g = await p.evaluate(() => LH.g);
-  ok(!!g && (await t('#lhCard .lh-top strong')) == g && await p.locator('#lhMap g.v6').count() == 2, 'اختيار محافظة من الخريطة ' + g);
-  await p.click('#lhCard [data-ls="1"]'); ok(await p.evaluate(() => LH.g) != g && await p.evaluate(() => document.activeElement.dataset.k) == 'nx', 'التالي ينقل المحافظة ويبقي التركيز');
-  const want = await p.evaluate(() => lhBase().length); await p.click('#lhCard [data-lo]'); await p.waitForTimeout(500);
-  ok(await p.evaluate(() => altRows().length) == want, 'الدليل يفتح بالاختيار نفسه: ' + want);
+  const N = () => n('#lhR1 b'), hot = () => p.locator('#lhDm circle:not(.off)').count(), clear = () => p.click('#lhR1 [data-lc]');
+  ok(await N() == total && await p.locator('#lhDm circle').count() == total, 'المجموع والنقاط من البيانات الحية ' + total);
+  // كل محافظة لها ترخيص تظهر في القائمة، وأعداد الأسماء على الخريطة من الدليل
+  ok(await p.locator('#lhGv option').count() == await p.evaluate(() => ALLG.length) + 1, 'كل المحافظات في القائمة');
+  // لا نقطة تحت اسم، ولا اسم فوق اسم، وما غاب اسمه لا يتجاوز محافظتين
+  const lay = () => p.evaluate(() => { const T = [...document.querySelectorAll('#lhDm text')].filter((e) => e.style.opacity == 1).map((e) => e.getBoundingClientRect()), C = [...document.querySelectorAll('#lhDm circle')].map((e) => e.getBoundingClientRect()), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top + 4 < b.bottom && b.top + 4 < a.bottom - 4; return { names: T.length, over: T.filter((a, i) => T.some((b, j) => j > i && hit(a, b))).length, dots: C.filter((c) => T.some((x) => { const X = c.x + c.width / 2, Y = c.y + c.height / 2; return X > x.left && X < x.right && Y > x.top + 5 && Y < x.bottom - 5; })).length }; });
+  const l0 = await lay(); ok(l0.names >= 17 && !l0.over && !l0.dots, 'أسماء المحافظات واضحة ' + JSON.stringify(l0));
+  // مجال ثم محافظة: العدد والنقاط والزر متفقة
+  await p.click('#lhFl [data-lf] >> nth=1'); const f = await p.evaluate(() => LH.f), c1 = await N(); ok(c1 == await p.evaluate((g) => assoc.filter((a) => a.grp == g).length, f) && await hot() == c1, 'تصفية بالمجال: ' + f + ' ' + c1);
+  await p.evaluate(() => document.querySelector('#lhDm path[data-i="6"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))); const g = await p.evaluate(() => LH.g), c2 = await N();
+  ok(!!g && c2 == await p.evaluate(([g, f]) => assoc.filter((a) => a.gov == g && a.grp == f).length, [g, f]) && await p.inputValue('#lhGv') == g, 'المحافظة من الخريطة مع المجال: ' + g + ' ' + c2);
+  await p.click('.lh-ac [data-lo]'); await p.waitForTimeout(500); ok(await p.evaluate(() => altRows().length) == c2, 'الدليل يفتح بالاختيار نفسه: ' + c2);
+  await p.goBack(); await p.waitForTimeout(500); ok(await N() == c2, 'الرجوع يبقي الاختيار'); await clear(); ok(await N() == total && await p.evaluate(() => document.activeElement.id) == 'lhR1', 'مسح يعيد الكل ويبقي التركيز');
+  // القائمة تبقي التركيز، والنقطة تعرض اسم جمعيتها وتفتح صفحتها
+  await p.focus('#lhGv'); await p.selectOption('#lhGv', g); ok(await p.evaluate(() => document.activeElement.id) == 'lhGv', 'اختيار المحافظة من القائمة يبقي التركيز'); await p.waitForTimeout(900);
+  const d = p.locator('#lhDm circle:not(.off)').first(); await d.hover(); const nm = await t('.lh-tip b'); await d.click(); await p.waitForTimeout(500); ok(nm.length > 3 && (await t('.page.on h1')).includes(nm.split(' ').pop()), 'النقطة تفتح صفحة ' + nm);
+  // جدار الشعارات: كل الجهات، وشعار لكل جهة، والاختيار يضيء جمعياتها
+  await p.goto(PUB + '/?q=3'); await p.waitForTimeout(700); const S = await p.evaluate(() => [...new Set(assoc.map((a) => a.sup).filter(Boolean))]); ok(await p.locator('#lhWall button').count() == S.length && await p.locator('#lhWall .lh-lx :is(img,i)').count() == S.length, 'جدار الجهات المشرفة ' + S.length);
+  await p.click('#lhWall button >> nth=2'); const s = await p.evaluate(() => LH.s), c3 = await N(); ok(c3 == await p.evaluate((s) => assoc.filter((a) => a.sup == s).length, s) && await hot() == c3, 'اختيار جهة: ' + s + ' ' + c3);
+  // الشركاء: كل المعلنين في ثلاثة أسطر، والزر يوقف الحركة
+  const P = await p.evaluate(() => ({ rows: document.querySelectorAll('.lh-ro').length, n: document.querySelectorAll('.lh-ro ul:first-child li').length, all: new Set(PARTNERS.filter((x) => x.show).map((x) => normO(ptShort(x.n)))).size, dir: [...document.querySelectorAll('.lh-ro')].map((e) => getComputedStyle(e).animationDirection).join() }));
+  ok(P.rows == 3 && P.n == P.all && P.dir == 'normal,reverse,normal', 'الشركاء ' + JSON.stringify(P)); await p.click('[data-lp]'); ok(await p.evaluate(() => getComputedStyle(document.querySelector('.lh-ro')).animationPlayState) == 'paused', 'زر إيقاف الحركة');
   // البحث: بالاسم المختصر وبرقم الترخيص، ولوحة المفاتيح
   await p.goto(PUB + '/?q=1'); await p.waitForTimeout(700); const a = await p.evaluate(() => { const x = assoc.find((x) => x.sh && !norm(x.n).includes(norm(x.sh))) || assoc[5]; return { q: x.sh || x.n, lic: x.lic, n: x.n }; });
-  await p.fill('#lhQ', a.q); ok((await p.locator('#lhHits a').allInnerTexts()).some((x) => x.includes(a.n)), 'البحث بالاسم المختصر: ' + a.q);
-  await p.keyboard.press('ArrowDown'); ok(await p.evaluate(() => document.activeElement.matches('#lhHits a')), 'السهم ينقل إلى النتائج'); await p.keyboard.press('Escape'); ok(!(await p.locator('#lhHits').isVisible()), 'Esc يغلق النتائج');
+  await p.fill('#lhQ', a.q); ok((await p.locator('#lhBd a').allInnerTexts()).some((x) => x.includes(a.n)), 'البحث بالاسم المختصر: ' + a.q);
+  await p.keyboard.press('ArrowDown'); ok(await p.evaluate(() => document.activeElement.matches('#lhBd a')), 'السهم ينقل إلى النتائج');
   await p.fill('#lhQ', a.lic); await p.keyboard.press('Enter'); await p.waitForTimeout(500); ok(p.url().includes('association/' + a.lic), 'رقم الترخيص يفتح صفحة الجمعية');
+  // الرأس: لا زر تحديث في أعلى الموقع، وزر البحث يصل إلى خانته
+  await p.goto(PUB + '/?q=4'); await p.waitForTimeout(700); ok(!(await p.locator('header.top').innerText()).includes('تحديث') && !(await p.locator('header.top.solid').count()), 'رأس شفاف بلا زر تحديث'); await p.mouse.wheel(0, 600); await p.waitForTimeout(400); ok(await p.locator('header.top.solid').count() == 1, 'الرأس يثبت بخلفية عند التمرير');
+  await p.click('.lh-sx'); await p.waitForTimeout(700); ok(await p.evaluate(() => document.activeElement.id) == 'lhQ', 'زر البحث يصل إلى الخانة');
   // لا تُذكر العضوية التلقائية، ولا ترتيب مكسور
   await p.goto(PUB + '/?q=2'); await p.waitForTimeout(700); ok(!(await p.evaluate(() => document.querySelector('.page.on').innerText)).includes('تلقائيا'), 'لا عبارة عضوية تلقائية');
   for (const [u, id] of [['services', 'lhServ']]) { await p.goto(PUB + '/?q=' + u + '#/' + u); await p.waitForTimeout(1500); const y = await p.evaluate((i) => document.getElementById(i).getBoundingClientRect().top, id); ok(Math.abs(y) < 160, 'رابط ' + u + ' يصل إلى قسمه ' + Math.round(y)); }
@@ -33,7 +45,8 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   ok(await p.locator('#lhome textarea').count() == 0 && await p.locator('#lhCt .cline').count() >= 3 && await p.locator('#lhCt .lh-btn').getAttribute('href') == '#/contact', 'شريط التواصل في الرئيسية');
   const r = await fetch(BASE + '/api/public/contact', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: BASE }, body: JSON.stringify({ kind: 'assoc', name: 'زائر', phone: '0501234567', message: 'رسالة إلى جمعية', details: { aid: 169, assoc: 'جمعية' } }) }); ok(r.ok, 'رسالة إلى جمعية تُقبل ' + r.status);
   const L = (await (await fetch(BASE + '/api/messages')).json()); const M = L.data; ok(Array.isArray(M) && M.some((m) => m.kind == 'assoc'), 'تظهر في صندوق الوارد بنوعها');
-  // الجوال: لا تمرير أفقي، وأهداف لمس كافية، والسحب يغيّر المحافظة
-  for (const w of [320, 390, 768, 1024, 1100, 1280, 1920]) { const m = await open({ viewport: { width: w, height: 844 } }); const o = await m.evaluate(() => ({ ov: document.documentElement.scrollWidth - innerWidth, sm: [...document.querySelectorAll('#lhome :is(a,button)')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().height < 43.5).length, tx: [...document.querySelectorAll('#lhome *')].filter((e) => e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType == 3 && n.textContent.trim()) && !e.closest('svg') && !e.matches('.lh-sr') && parseFloat(getComputedStyle(e).fontSize) < 13).length })); ok(o.ov <= 0 && !o.sm && !o.tx, 'عرض ' + w + ' ' + JSON.stringify(o)); await m.context().close(); }
+  // الجوال: لا تمرير أفقي، وأهداف لمس كافية، ومن طلب إيقاف الحركة يرى الشركاء ثابتين
+  for (const w of [320, 390, 768, 1024, 1100, 1280, 1920]) { const m = await open({ viewport: { width: w, height: 844 } }); const o = await m.evaluate(() => ({ ov: document.documentElement.scrollWidth - innerWidth, sm: [...document.querySelectorAll('#lhome :is(a,button)')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().height < 43.5).length, tx: [...document.querySelectorAll('#lhome *')].filter((e) => e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType == 3 && n.textContent.trim()) && !e.closest('svg') && !e.matches('.lh-sr') && parseFloat(getComputedStyle(e).fontSize) < 14).length })); ok(o.ov <= 0 && !o.sm && !o.tx, 'عرض ' + w + ' ' + JSON.stringify(o)); await m.context().close(); }
+  const q = await open({ reducedMotion: 'reduce' }); ok(await q.evaluate(() => getComputedStyle(document.querySelector('.lh-ro')).animationName == 'none' && !document.querySelector('[data-lp]').checkVisibility() && document.documentElement.scrollWidth <= innerWidth), 'تقليل الحركة: الشركاء ثابتون');
   ok(!errs.length, 'بلا أخطاء في الصفحة ' + [...new Set(errs)].slice(0, 3)); await b.close();
 })();

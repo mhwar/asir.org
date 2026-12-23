@@ -19,8 +19,8 @@ const PAGES = ['', 'directory', 'news', 'news/event', 'news/agree', 'stories', '
     const m = await H('مسنين'), k = await H('كبار السن'); ok(m.length > 0 && k.length > 0, 'المسنون وكبار السن ' + m.length + '، ' + k.length);
     ok((await H('٧٧١')).length == (await H('771')).length, 'الأرقام العربية في رقم الترخيص');
     const z = await H('أيتام'); ok(/يتام|يتيم/.test(z[0][0]), 'المطابق في الاسم أولًا');
-    await p.fill('#lhQ', 'زقزوقيات'); ok(await p.isVisible('#lhHits a[href="#/directory"]') && await p.isVisible('#lhHits a[href="#/contact"]'), 'بلا نتائج: طريق إلى الدليل وإلى المجلس');
-    await p.fill('#lhQ', 'أيتام'); const n = await p.evaluate(() => lhHit('أيتام').length); await p.click('.lh-all'); await p.waitForTimeout(600);
+    await p.fill('#lhQ', 'زقزوقيات'); ok(await p.isVisible('#lhBd a[href="#/directory"]') && await p.isVisible('#lhBd a[href="#/contact"]'), 'بلا نتائج: طريق إلى الدليل وإلى المجلس');
+    await p.fill('#lhQ', 'أيتام'); const n = await p.evaluate(() => lhHit('أيتام').length); ok(parseInt(await p.innerText('#lhR1 b')) == n && (await p.locator('#lhBd li').first().boundingBox()).y < 844, 'النتائج بأسمائها في أول شاشة من الجوال'); await p.click('.lh-ac [data-lo]'); await p.waitForTimeout(600);
     ok(at(p).includes('directory') && parseInt(await p.innerText('#altInfo b')) == n && await p.inputValue('#q2') == 'أيتام', 'عرض كل النتائج يفتح الدليل بالبحث نفسه ' + n);
     await p.context().close(); };
 
@@ -41,7 +41,7 @@ const PAGES = ['', 'directory', 'news', 'news/event', 'news/agree', 'stories', '
 
   const ways = async () => {
     const p = await open('');
-    for (const [i, u, s] of [[0, 'update', '#svQ'], [1, 'found', '#fdF'], [2, 'partner', '#ptF']]) { await p.goto(PUB + '/?w=' + i); await p.waitForTimeout(500); const y = await p.locator('.lh-way a').nth(i).boundingBox(); await p.locator('.lh-way a').nth(i).click(); await p.waitForTimeout(400); ok(y.y + y.height < 844 && at(p).endsWith('#/' + u) && await p.isVisible(s), 'من أول شاشة إلى ' + u); }
+for (const [u, s] of [['update', '#svQ'], ['found', '#fdF'], ['partner', '#ptF']]) { await p.goto(PUB + '/?w=' + u); await p.waitForTimeout(500); await p.click('#burger'); await p.click('#nav a[href="#/services"]'); await p.waitForTimeout(500); const y = await p.locator('#lhServ .lh-sv a').first().boundingBox(); await p.click(`#lhServ a[href="#/${u}"]`); await p.waitForTimeout(400); ok(y.y < 500 && at(p).endsWith('#/' + u) && await p.isVisible(s), 'القائمة ثم الخدمات ثم ' + u); }
     for (const u of ['governance', 'partners']) { const r = await fetch(PUB + '/' + u); await p.goto(PUB + '/' + u); await p.waitForTimeout(700); const t = await p.evaluate((i) => document.getElementById(i).getBoundingClientRect().top, u == 'governance' ? 'governance' : 'hPartners'); ok(r.status == 200 && Math.abs(t) < 160, 'عنوان مباشر /' + u + ' ' + Math.round(t)); }
     await p.goto(PUB + '/?h=1'); await p.waitForTimeout(900); const H = await p.evaluate(() => document.body.scrollHeight); ok(H < 9400, 'طول الرئيسية على الجوال ' + H);
     await p.goto(PUB + '/stories'); await p.waitForTimeout(500); await p.locator('.sx').first().click(); await p.waitForTimeout(400); ok(at(p).includes('#/read/') && await p.locator('.ptools').count() == 0, 'القصة صفحة برابط، وأدوات النشر ليست للزائر');
