@@ -10,6 +10,10 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   const total = await p.evaluate(() => assoc.length);
   const N = () => n('#lhR1 b'), hot = () => p.locator('#lhDm circle:not(.off)').count(), clear = () => p.click('#lhR1 [data-lc]');
   ok(await N() == total && await p.locator('#lhDm circle').count() == total, 'المجموع والنقاط من البيانات الحية ' + total);
+  // مجسم الترحيب: ضوء لكل جمعية داخل الصورة، والعنوان من البيانات، والبحث يضيء المطابق وحده
+  const M0 = await p.evaluate(() => { const b = document.querySelector('#lhMd').getBoundingClientRect(), C = [...document.querySelectorAll('#lhMd circle')].map((e) => e.getBoundingClientRect()); return { n: C.length, out: C.filter((c) => c.x < b.x || c.right > b.right || c.y < b.y || c.bottom > b.bottom).length, h: document.querySelector('.lh-a h1').textContent }; });
+  ok(M0.n == total && !M0.out && M0.h.startsWith(total + ' '), 'مجسم الترحيب: ضوء لكل جمعية ' + JSON.stringify(M0));
+  await p.fill('#lhQ', 'أيتام'); const lit = await p.evaluate(() => [document.querySelectorAll('#lhMd .hot').length, lhHit('أيتام').length]); ok(lit[0] == lit[1] && lit[0] > 0, 'البحث يضيء الجمعيات المطابقة ' + lit); await p.fill('#lhQ', ''); ok(await p.locator('#lhMd .off').count() == 0, 'مسح البحث يعيد كل الأضواء');
   // كل محافظة لها ترخيص تظهر في القائمة، وأعداد الأسماء على الخريطة من الدليل
   ok(await p.locator('#lhGv option').count() == await p.evaluate(() => ALLG.length) + 1, 'كل المحافظات في القائمة');
   // لا نقطة تحت اسم، ولا اسم فوق اسم، وما غاب اسمه لا يتجاوز محافظتين
@@ -32,9 +36,13 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   ok(P.rows == 3 && P.n == P.all && P.dir == 'normal,reverse,normal', 'الشركاء ' + JSON.stringify(P)); await p.click('[data-lp]'); ok(await p.evaluate(() => getComputedStyle(document.querySelector('.lh-ro')).animationPlayState) == 'paused', 'زر إيقاف الحركة');
   // البحث: بالاسم المختصر وبرقم الترخيص، ولوحة المفاتيح
   await p.goto(PUB + '/?q=1'); await p.waitForTimeout(700); const a = await p.evaluate(() => { const x = assoc.find((x) => x.sh && !norm(x.n).includes(norm(x.sh))) || assoc[5]; return { q: x.sh || x.n, lic: x.lic, n: x.n }; });
-  await p.fill('#lhQ', a.q); ok((await p.locator('#lhBd a').allInnerTexts()).some((x) => x.includes(a.n)), 'البحث بالاسم المختصر: ' + a.q);
-  await p.keyboard.press('ArrowDown'); ok(await p.evaluate(() => document.activeElement.matches('#lhBd a')), 'السهم ينقل إلى النتائج');
+  await p.fill('#lhQ', a.q); ok((await p.locator('#lhSg a').allInnerTexts()).some((x) => x.includes(a.n)), 'البحث بالاسم المختصر: ' + a.q);
+  await p.keyboard.press('ArrowDown'); ok(await p.evaluate(() => document.activeElement.matches('#lhSg a')), 'السهم ينقل إلى النتائج');
+  await p.keyboard.press('Escape'); ok(!(await p.isVisible('#lhSg')) && await p.evaluate(() => document.activeElement.id) == 'lhQ', 'مفتاح الهروب يغلق الاقتراحات ويعيد التركيز');
   await p.fill('#lhQ', a.lic); await p.keyboard.press('Enter'); await p.waitForTimeout(500); ok(p.url().includes('association/' + a.lic), 'رقم الترخيص يفتح صفحة الجمعية');
+  await p.goto(PUB + '/?q=5'); await p.waitForTimeout(700); await p.click('.lh-try [data-lq] >> nth=0'); await p.waitForTimeout(500); ok(await p.evaluate(() => altRows().length == lhHit('أيتام').length) && await p.inputValue('#q2') == 'أيتام', 'المثال الجاهز يفتح نتائجه في الدليل');
+  // الصور: التضاريس تصل، ولون الخريطة يتبع المظهر
+  await p.goto(PUB + '/?q=6'); await p.waitForTimeout(700); const R = () => p.getAttribute('#lhDm image', 'href'), r1 = await R(); await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await p.waitForTimeout(100); const r2 = await R(); const st = await Promise.all([r1, r2, '/art/model.webp', '/art/model-m.webp', '/art/sarawat.webp', '/art/sarawat-m.webp'].map((u) => fetch(PUB + u).then((x) => x.status))); ok(r1 == '/art/asir.webp' && r2 == '/art/asir-d.webp' && st.every((x) => x == 200), 'صور التضاريس ' + r1 + ' ' + r2 + ' ' + st);
   // الرأس: لا زر تحديث في أعلى الموقع، وزر البحث يصل إلى خانته
   await p.goto(PUB + '/?q=4'); await p.waitForTimeout(700); ok(!(await p.locator('header.top').innerText()).includes('تحديث') && !(await p.locator('header.top.solid').count()), 'رأس شفاف بلا زر تحديث'); await p.mouse.wheel(0, 600); await p.waitForTimeout(400); ok(await p.locator('header.top.solid').count() == 1, 'الرأس يثبت بخلفية عند التمرير');
   await p.click('.lh-sx'); await p.waitForTimeout(700); ok(await p.evaluate(() => document.activeElement.id) == 'lhQ', 'زر البحث يصل إلى الخانة');

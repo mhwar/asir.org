@@ -111,6 +111,6 @@ os.makedirs(os.path.dirname(out), exist_ok=True)
 open(out, 'w', encoding='utf8').write(src)
 if DEPLOY:  # صور الأخبار تُخدم ملفات ثابتة من /news/
     import shutil
-    for d in ('news', 'plogo', 'alogo', 'brand-kit', 'pwa', 'fonts'):  # ملفات ثابتة: صور الأخبار وشعارات مستخرجة من تقرير الدورة الأولى
+    for d in ('news', 'art', 'plogo', 'alogo', 'brand-kit', 'pwa', 'fonts'):  # ملفات ثابتة: صور الأخبار وشعارات مستخرجة من تقرير الدورة الأولى
         shutil.copytree(P('src', d), P('dist', 'site', d), dirs_exist_ok=True)
 print(('خط الهوية Avenir Arabic مفعّل · ' if HAS_AV else 'خط الهوية غير موجود بعد (src/fonts) · IBM Plex احتياطي · ') + f'{len(src)//1024} KB  ->  {out}  (data: {"injected at runtime from D1" if DEPLOY else os.path.basename(internal_path)})')
