@@ -19,8 +19,8 @@ const PAGES = ['', 'directory', 'news', 'news/event', 'news/agree', 'stories', '
     const m = await H('مسنين'), k = await H('كبار السن'); ok(m.length > 0 && k.length > 0, 'المسنون وكبار السن ' + m.length + '، ' + k.length);
     ok((await H('٧٧١')).length == (await H('771')).length, 'الأرقام العربية في رقم الترخيص');
     const z = await H('أيتام'); ok(/يتام|يتيم/.test(z[0][0]), 'المطابق في الاسم أولًا');
-    await p.fill('#lhQ', 'زقزوقيات'); ok(await p.isVisible('#lhBd a[href="#/directory"]') && await p.isVisible('#lhBd a[href="#/contact"]'), 'بلا نتائج: طريق إلى الدليل وإلى المجلس');
-    await p.fill('#lhQ', 'أيتام'); const n = await p.evaluate(() => lhHit('أيتام').length); ok(parseInt(await p.innerText('#lhR1 b')) == n && (await p.locator('#lhBd li').first().boundingBox()).y < 844, 'النتائج بأسمائها في أول شاشة من الجوال'); await p.click('.lh-ac [data-lo]'); await p.waitForTimeout(600);
+    await p.fill('#lhQ', 'زقزوقيات'); ok(await p.isVisible('#lhSg a[href="#/directory"]') && await p.isVisible('#lhSg a[href="#/contact"]'), 'بلا نتائج: طريق إلى الدليل وإلى المجلس');
+    await p.fill('#lhQ', 'أيتام'); const n = await p.evaluate(() => lhHit('أيتام').length); const sb = await p.locator('#lhSg').boundingBox(); ok(parseInt((await p.innerText('#lhSg .al')).match(/\d+/)) == n && await p.locator('#lhSg a:not(.al)').count() >= 4 && sb.y + sb.height < 844, 'النتائج بأسمائها في أول شاشة من الجوال'); await p.click('#lhSg .al'); await p.waitForTimeout(600);
     ok(at(p).includes('directory') && parseInt(await p.innerText('#altInfo b')) == n && await p.inputValue('#q2') == 'أيتام', 'عرض كل النتائج يفتح الدليل بالبحث نفسه ' + n);
     await p.context().close(); };
 
