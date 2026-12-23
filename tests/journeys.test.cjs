@@ -36,7 +36,10 @@ const PAGES = ['', 'directory', 'news', 'news/event', 'news/agree', 'stories', '
     await p.locator('.dr').nth(40).click(); await p.waitForTimeout(500); ok(at(p).endsWith(h.slice(1)) && await p.evaluate(() => scrollY) == 0, 'صفحة الجمعية تُفتح من أعلاها');
     await p.goBack(); await p.waitForTimeout(600); ok(y > 1000 && Math.abs(await p.evaluate(() => scrollY) - y) < 6, 'الرجوع يعيد إلى الصف نفسه ' + y);
     await p.fill('#q2', 'زقزوقيات'); await p.waitForTimeout(100); ok(await p.isVisible('.dr-0 h2'), 'بلا نتائج: رسالة واضحة'); await p.click('#dr0'); ok(await N() == await p.evaluate(() => assoc.length), 'امسح البحث والتصفية');
-    await p.click('#dfOpen'); ok(await p.isVisible('#dfac'), 'خيارات أكثر'); await p.click('#dfClose'); await p.click('#dMapBtn'); await p.waitForTimeout(300); ok(await p.isVisible('#dMap #map'), 'الخريطة تُفتح');
+    await p.click('#dfOpen'); ok(await p.isVisible('#dfac'), 'خيارات أكثر'); await p.click('#dfClose'); ok(!(await p.isVisible('#dMapBtn')) && !(await p.isVisible('#dMap')), 'لا خريطة في دليل الزائر');
+    await p.setViewportSize({ width: 1440, height: 900 }); await p.waitForTimeout(200); ok(await p.isVisible('#dfac') && !(await p.isVisible('#dfOpen')) && !(await p.isVisible('#dGov')), 'الشاشة الواسعة: لوح تصفية بجوار النتائج، بلا قوائم مكررة');
+    const pick = async (k, i) => { const r = await p.evaluate(([k, i]) => { const e = document.querySelectorAll(`#dfBody [data-g=${k}] input`)[i]; return [e.value, +e.closest('label').querySelector('em').textContent]; }, [k, i]); await p.locator(`#dfBody [data-g=${k}] label >> nth=${i}`).click(); await p.waitForTimeout(150); return r; };
+    const a1 = await pick('grp', 3); ok(await N() == a1[1], 'لوح التصفية: ' + a1); const a2 = await pick('gov', 0); ok(await N() == a2[1] && await p.evaluate(([x, y]) => altRows().every((a) => a.grp == x && a.gov == y), [a1[0], a2[0]]), 'ثم المحافظة بعددها ضمن المجال: ' + a2); await p.click('#dChips .clr'); await p.waitForTimeout(150); ok(await N() == await p.evaluate(() => assoc.length), 'مسح الكل من الرقاقات');
     await p.context().close(); };
 
   const ways = async () => {
