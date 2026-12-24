@@ -11,7 +11,7 @@ const BASE = process.env.BASE, PUB = process.env.PUB, ok = (c, m) => { console.l
   await p.goto(BASE + '/#/admin/plan'); await p.waitForSelector('.dsx .ds-tabs'); await wait(600);
   // الاختبار يبدأ من حالة نظيفة مهما سبقه، وعلى سنة ماضية حتى لا تتغير نتيجته مع التاريخ
   await p.evaluate(() => { PLN = null; SBC = null; ADM.reveal = false; renderAdmin(); }); await wait();
-  ok(await p.evaluate(() => [...document.querySelectorAll('.ds-tabs button')].map((x) => x.textContent).join('|')) == 'الخطة|اللجان الفرعية|الأعضاء والدورات|الوثائق', 'باب المجلس: أربع صفحات');
+  ok(await p.evaluate(() => [...document.querySelectorAll('.ds-tabs button')].map((x) => x.textContent).join('|')) == 'الخطة|القرارات|اللجان الفرعية|الشراكات|الأعضاء والدورات|الوثائق', 'باب المجلس: ست صفحات');
 
   // 1) بناء الخطة من الشاشة دون ملف
   await p.click('[data-new]'); await wait();

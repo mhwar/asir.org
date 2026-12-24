@@ -29,18 +29,27 @@ function contentPublic(v) {
   return { ...rest, items: items.filter((x) => x && x.st === 'pub'), del: [...new Set([...(del || []), ...hidden])], ...(bar && bar.on && bar.text ? { bar } : {}) };
 }
 
+// ما يظهر للزائر من الشراكات: اسم الجهة الظاهرة ونوعها وشعارها. المخفية تصل محذوفة كي لا تعيدها نسخة الكود المرجعية
+function partnersPublic(v) {
+  const F = ['id', 'n', 'ty', 'sec', 'st', 'term', 'show', 'lg', 'wh', 'dt'];
+  return (Array.isArray(v) ? v : []).map((x) => (x.show && !x.del ? Object.fromEntries(F.filter((k) => x[k] !== undefined).map((k) => [k, x[k]])) : { id: x.id, del: 1 }));
+}
+
+/** في الإطلاق: وحدات باب «المجلس» تتبع صلاحيته في جدول الأدوار */
+export const viaBoard = (env, user, access) => isLaunch(env) && can(user, 'board', access);
+
 export const STATE_KEYS = {
   asirGaps:      { module: 'gaps' },
   asirSegNotes:  { module: 'bysup' },
   asirDec:       { module: 'decisions' },
-  asirDecX:      { module: 'decisions' },
+  asirDecX:      { module: 'decisions', brd: true },    // القرارات. brd: في الإطلاق تُقرأ وتُكتب بصلاحية باب «المجلس»
   asirProjects:  { module: 'projects' },               // المشاريع (مراحل، شركاء، ميزانية، مستفيدون)
   asirComms:     { module: 'communities', public: true }, // تعريف المجتمعات وأرقامها — بلا أسماء
   asirCommMem:   { module: 'communities' },            // أعضاء المجتمعات والترشيحات — للفريق فقط
   asirEvents:    { module: 'mops', public: true },     // الفعاليات والبرامج — بلا بيانات المسجلين
   asirCamps:     { module: 'campaigns' },              // الحملات (أرقام الجمعيات فقط، بلا بيانات شخصية)
   asirAPart:     { module: 'partners' },
-  asirPartners:  { module: 'partners', public: true },
+  asirPartners:  { module: 'partners', public: true, brd: true, pub: partnersPublic }, // للزائر: الجهات الظاهرة بلا ممثليها ولا التزاماتها ولا ملاحظات الفريق
   asirBoard2:    { module: 'board', public: true },
   asirFieldPol:  { module: 'board', public: true },    // سياسة الحقول (الظهور/التعديل/الإلزام)
   asirPolicies:  { module: 'board', public: true, pub: (v) => ({ ...v, list: (v.list || []).filter((p) => p.pub) }) }, // السياسات: العامة فقط
@@ -79,7 +88,7 @@ export async function readState(env, user) {
     const spec = STATE_KEYS[r.key];
     if (!spec || stateOff(env, r.key, spec.module)) continue;
     // صاحب الصلاحية يرى القيمة كاملة؛ غيره (زائر أو مستخدم بلا صلاحية على الوحدة) يرى الجزء العام فقط إن كانت الوحدة عامة
-    const full = user && can(user, spec.module);
+    const full = user && (can(user, spec.module) || (spec.brd && viaBoard(env, user, 'read')));
     // عضو فريق مسجّل بلا صلاحية الوحدة: نسخة الفريق. في الإطلاق يلزمه باب «المجلس» كما في جدول الصلاحيات
     const team = !full && user && spec.team && (!isLaunch(env) || spec.module !== 'plan' || can(user, 'board')) && spec.team;
     if (!full && !spec.public && !team) continue;
@@ -94,7 +103,7 @@ export async function readState(env, user) {
 export async function writeState(env, user, key, body) {
   const spec = STATE_KEYS[key];
   if (!spec || stateOff(env, key, spec.module)) fail(404, 'unknown_key', 'وحدة غير معروفة');
-  if (!can(user, spec.module, 'write')) fail(403, 'forbidden', 'لا تملك صلاحية لهذا الإجراء');
+  if (!can(user, spec.module, 'write') && !(spec.brd && viaBoard(env, user, 'write'))) fail(403, 'forbidden', 'لا تملك صلاحية لهذا الإجراء');
   if (spec.ro) fail(405, 'read_only', 'هذا القسم يُحدَّث من مساره الخاص');
   const value = body && body.value;
   if (typeof value !== 'string') fail(422, 'invalid', 'القيمة يجب أن تكون نص JSON');
