@@ -24,7 +24,8 @@ export const FEATURES = {
   diag:        { st: 'lab', t: 'التشخيص المؤسسي', mods: ['diag'] },
   trouble:     { st: 'lab', t: 'الجمعيات المتعثرة', mods: ['trouble', 'trcase'] },
   insight:     { st: 'lab', t: 'التحليلات والقرارات والتقارير', mods: ['analytics', 'bysup', 'bygov', 'decisions', 'dec', 'reports'] },
-  plan:        { st: 'lab', t: 'الخطة واللجان والامتثال', mods: ['plan', 'subc', 'compliance'] },
+  plan:        { st: 'live', t: 'خطة المجلس واللجان الفرعية', mods: ['plan', 'subc'] },
+  compliance:  { st: 'lab', t: 'الجودة والامتثال', mods: ['compliance'] },
   build:       { st: 'lab', t: 'أدوات البناء', mods: ['apps', 'uikit', 'launch'] },
 };
 
