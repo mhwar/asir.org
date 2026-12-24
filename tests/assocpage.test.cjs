@@ -32,7 +32,7 @@ const BASE = process.env.BASE, PUB = process.env.PUB, AFTER = process.env.AFTER,
   await t.evaluate(() => recEdit(24, 'prof')); await t.waitForSelector('[onclick="pgOn(this)"]'); ok(!(await t.locator('[name="p.vision"]').count()), 'نموذج التعديل يعرض زر التفعيل بدل الحقول');
   await t.goto(BASE + '/#/admin/settings'); await t.waitForSelector('#pgOn button', { timeout: 15000 }); await t.click('#pgOn button'); await t.waitForTimeout(1500);
   const st = (await (await fetch(BASE + '/api/admin/migrate/0027')).json()).data; ok(st.applied && !(await t.locator('#pgOn').count()), 'التفعيل من الإعدادات بضغطة، ثم يختفي الزر');
-  await t.reload(); await t.waitForSelector('.setr'); await t.waitForTimeout(900); ok(!(await t.locator('#pgOn').count()), 'لا يعود الزر بعد التفعيل');
+  await t.reload(); await t.waitForSelector('.ds-st'); await t.waitForTimeout(900); ok(!(await t.locator('#pgOn').count()), 'لا يعود الزر بعد التفعيل');
   await t.evaluate(() => recEdit(24, 'prof')); await t.waitForSelector('[name="p.vision"]'); ok(true, 'الحقول ظهرت في نموذج التعديل');
 
   // 3) التحقق من المدخلات، ولا رقم للزائر بلا مصدر
