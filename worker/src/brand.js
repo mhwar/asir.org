@@ -4,6 +4,7 @@
 import { json, fail } from './http.js';
 import { requireUser, can } from './auth.js';
 import { audit } from './db.js';
+import { viaBoard } from './state.js';
 
 const SLUG = /^[a-z0-9-]{2,60}$/;
 const TYPES = { 'image/png': 1, 'image/svg+xml': 1, 'image/jpeg': 1, 'image/webp': 1 };
@@ -35,7 +36,7 @@ export async function brandApi(req, env, url) {
     const user = await requireUser(req, env);
     // صور المحتوى (c-*) لمحرر المحتوى، وبقية الشعارات لصلاحية الشركاء
     const mod = /^c-/.test(m[1] || '') ? 'content' : 'partners';
-    if (!can(user, mod, 'write')) fail(403, 'forbidden', 'لا تملك صلاحية لهذا الإجراء');
+    if (!can(user, mod, 'write') && !(mod === 'partners' && viaBoard(env, user, 'write'))) fail(403, 'forbidden', 'لا تملك صلاحية لهذا الإجراء');
     actor = user.email;
   }
   const slug = m[1];
