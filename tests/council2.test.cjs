@@ -49,6 +49,15 @@ const BASE = process.env.BASE, PUB = process.env.PUB, ok = (c, m) => { console.l
   const R = [await role({ home: 'read', partners: 'write' }), await role({ home: 'read', board: 'read' }), await role({ home: 'read', board: 'write' })]; ok(R.join('|') == 'لا، لا|يطّلع، يطّلع|يعدّل، يعدّل', 'الواجهة تتبع الجدول: ' + R.join(' | '));
   const vp = await page(); await vp.goto(PUB + '/'); await vp.waitForTimeout(1200); ok(await vp.evaluate(() => PARTNERS.length > 30 && typeof cqEd == 'undefined'), 'شركاء الأثر يظهرون للزائر، ولا تصله أدوات المجلس'); await vp.close();
 
+  // ما جُلب من المنشور: روابط الأنظمة الرسمية (ولا يُستبدل ما أضافه الفريق)، وخبر الاتفاقية في سجل الشريك، وأخبار اللجنة في صفحتها
+  const v2 = await page(); await v2.goto(PUB + '/'); await v2.waitForTimeout(1200); ok(await v2.evaluate(() => docPub().filter((d) => /^https:\/\/(laws\.boe|www\.uqn)\.gov\.sa\//.test(d.url)).length == 3), 'الأنظمة الثلاثة بروابطها الرسمية للزائر');
+  const dl = await page(); await dl.addInitScript(() => localStorage.setItem('asirDocs', JSON.stringify({ v: 1, list: [{ id: 'a', n: 'لائحة مجلس الجمعيات الأهلية', cat: 'law', vis: 'public', url: '' }, { id: 'b', n: 'نظام الجمعيات والمؤسسات الأهلية', cat: 'law', vis: 'public', url: 'https://example.test/mine' }] })));
+  await dl.goto(PUB + '/'); await dl.waitForTimeout(1200); const du = await dl.evaluate(() => DOCS.list.map((d) => d.url)); ok(/uqn\.gov\.sa/.test(du[0]) && du[1] == 'https://example.test/mine', 'القائمة المحفوظة تُكمَّل، ورابط الفريق يبقى');
+  const tm = await page(); await tm.goto(BASE + '/#/admin/partners'); await tm.waitForSelector('.cr-l'); await tm.waitForTimeout(500);
+  const tk = await tm.evaluate(() => { const x = PARTNERS.find((z) => /تراحم/.test(z.n)); crOpen(x.id); return document.querySelector('#modal').innerText; }); ok(/عن الاتفاقية/.test(tk) && /مذكرة تفاهم مع لجنة «تراحم»/.test(tk), 'سجل الشريك يحمل خبر اتفاقيته');
+  const nw = await tm.evaluate(() => { closeAll(); return dcList().map((c) => [c.n, dcNews(c).map((x) => x.id).join()]).filter((x) => x[1]).join('|'); }); ok(/بلقرن,x-ev-belqarn/.test(nw) && /رجال ألمع,x-ev-volday/.test(nw) && nw.split('|').length == 2, 'أخبار اللجنة في صفحة لجنتها فقط');
+  await tm.evaluate(() => { goMod('subc'); ADM.sc = dcList().find((c) => c.n == 'بلقرن').id; renderAdmin(); }); await tm.waitForTimeout(400); ok(await tm.locator('#dcN').count() == 1 && /\/read\/x-ev-belqarn/.test(await tm.getAttribute('.dc-t a', 'href')), 'خبر اللجنة يفتح صفحته في الموقع');
+
   // 3) العرض: كل صفحات اللوحة تملأ الشاشة، بلا خروج ولا نص صغير، وفحص الوصول للصفحتين
   const axe = process.env.AXE && fs.readFileSync(process.env.AXE, 'utf8'), bad = [], seed = await p.evaluate(() => JSON.stringify([DECX, PARTNERS]));
   await Promise.all([[3440, 'light'], [2560, 'light'], [1920, 'dark'], [1440, 'light'], [390, 'light'], [390, 'dark']].map(async ([w, th]) => { const q = await page({ viewport: { width: w, height: 1000 } }); await q.goto(BASE + '/#/admin/decisions'); await q.waitForSelector('.dsx .ds-tabs'); await q.waitForTimeout(500); if (axe) await q.evaluate(axe);
