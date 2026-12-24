@@ -48,5 +48,8 @@ const PUB = process.env.PUB || process.env.BASE, ok = (c, m) => { console.log((c
     // المجال من الرئيسية بالطريقة نفسها
     await home(); await p.evaluate(() => document.querySelector('[data-lf]').click()); await p.waitForTimeout(300); s = await st(); ok(/^جمعيات مجال /.test(s.h1) && /grp=/.test(s.q), w + ' المجال من الرئيسية له عنوانه ورابطه'); await c.close();
   }));
+  // من دخل بحساب الفريق يحمّل كود اللوحة كله مع الموقع، وكانت القائمة عنده فارغة
+  if (process.env.BASE && process.env.BASE !== PUB) for (const w of [390, 1366]) { const p = await (await b.newContext({ viewport: { width: w, height: 660 } })).newPage(); p.on('pageerror', (e) => errs.push('فريق ' + e.message)); await p.goto(process.env.BASE + '/'); await p.waitForSelector('#lhMd .lh-bm'); await p.waitForTimeout(1500); const team = await p.evaluate(() => !!SESSION); await p.locator('#lhMd .lh-bm').filter({ hasText: 'بيشة' }).first().locator('rect').click(); await p.waitForTimeout(700);
+    const r = await p.evaluate(() => [parseInt((document.querySelector('#altInfo b') || {}).textContent) || 0, assoc.filter((a) => a.gov === 'بيشة').length, [...document.querySelectorAll('.dr')].filter((e) => e.getBoundingClientRect().bottom <= innerHeight).length]); ok(team && r[0] === r[1] && r[2] >= 2, w + ' حساب الفريق: الجمعيات ظاهرة بعد الضغط ' + r); }
   ok(!errs.length, 'بلا أخطاء ' + errs.join(' | ')); await b.close();
 })().catch((e) => { console.error('FAIL ' + e.message); process.exit(1); });
