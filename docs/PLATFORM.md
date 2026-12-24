@@ -68,9 +68,11 @@
 | DELETE | `/api/associations/:id` | `directory` كتابة (حذف منطقي) |
 | GET | `/api/state` | حسب صلاحية كل وحدة |
 | PUT | `/api/state/:key` `{value, version}` | كتابة على وحدة المفتاح (409 عند تعارض الإصدار) |
-| POST | `/api/update-links` `{association_ids, days}` · GET · POST `/:id/revoke` | `updates` |
+| POST | `/api/update-links` `{association_ids, days, pin}` · GET · POST `/:id/revoke` | `updates` |
+| POST | `/api/update-links/show` `{ids}` يعيد عنوان الرابط الساري نفسه · `/api/update-links/:id/reminded` | `updates` كتابة |
 | GET | `/api/update-requests` · `/:id` · POST `/:id/review` `{decision, apply[], field_id, note}` | `updates` |
 | GET | `/u/:token` · POST `/api/u/:token` (multipart) | رابط الجمعية |
+| POST | `/api/u/:token/open` يحسب الفتح من المتصفح | رابط الجمعية |
 | GET | `/api/audit?entity=&entity_id=` | `roles` |
 | GET | `/api/public/associations` · `/api/public/lookups` | عام عند `SITE_MODE=public` |
 
@@ -1328,3 +1330,14 @@ npx wrangler d1 migrations apply asir-council --remote
 - **المكتبة**: بلا عمود «يظهر في» لأن الأدوات التي يشير إليها في المختبر.
 - قواعد الموقع العام في CSS يجب ألا تصيب اللوحة: قيّدها بقسمها أو بـ`body:not(.inadmin)`. اختبار `tests/dashset.test.cjs` يقيس ارتفاع صفوف الجداول لهذا السبب.
 - المنصة السابقة `/lab` تبقي الصفحات الأصلية دون تغيير.
+
+## رابط تحديث الجمعية في نسخة الإطلاق
+
+- **الصفحة** `worker/src/updatepage.js`، وحالتها من `pageState()` في `requests.js`: مستقلة عن حزمة الموقع. ثلاث خطوات: تأكيد المسجّل من البنود الأساسية (`ESS`)، ثم إكمال الناقص، ثم من يرسل. الشعار والبرامج والأرقام والحسابات اختيارية بعد الإرسال. الإجابات محفوظة في جهاز المرسل حتى يرسل.
+- **بلا رمز:** رسالة واحدة لكل جمعية. لذلك لا تصل الصفحة أسماء ولا أرقام كاملة (`hideName`، `hideTel`، `hideMail`)، ولا يُكتب شيء في السجل قبل اعتماد الفريق، والرد لا يكشف هل طابق الرقم المكتوب المسجّل. الروابط ذات الرمز الأقدم تبقى تعمل، وتفتح الصفحة نفسها بعد الرمز.
+- **«صحيح»:** يصل بندًا واحدًا في الطلب (`okItems`) مع بصمة كل قيمة. اعتماده يجعل البنود «مؤكدة»، وما تغيّرت قيمته بعد رد الجمعية يُستثنى.
+- **ما يطلبه الرابط:** البريد والجوال وممثل البيانات والرئيس لا تُطلب إلا مع `collect_personal`، واللوحة لا تَعِد بها قبل ذلك (`dsAsk`).
+- **الرابط نفسه للتذكير:** رمز الرابط مشتق من `session_key` والجمعية ووقت الإنشاء، فلا يُحفظ. **تغيير `session_key` يمنع إعادة عرض الروابط السابقة، لكنها تبقى تعمل.** العنوان يُبنى من عنوان الموقع وقت العرض. التذكير يُسجَّل في `audit_log` (`remind`) فيراه الفريق كله.
+- **الفتح** يُحسب من المتصفح، لأن واتساب يجلب الصفحة لمعاينة الرابط.
+- **اللوحة:** `dsLinkDlg` نافذة واحدة بدل نافذتين، و`dsNudge` للتذكير بعد أسبوع. المختبر `/lab` ينشئ روابطه برمز كما كان.
+- **الاختبار** `tests/updatelink.test.cjs` (`BASE`).

@@ -42,12 +42,12 @@ const BASE = process.env.BASE, PUB = process.env.PUB, ok = (c, m) => { console.l
   await p.locator('.lft tbody tr').first().hover(); await p.locator('.lft tbody [data-lfk]').first().click(); await p.waitForSelector('#dsPk'); const n1 = await p.textContent('#dsPk h2'); await p.click('#dsPk [data-pn="1"]'); await p.waitForTimeout(200); const n2 = await p.textContent('#dsPk h2');
   const ft = await p.evaluate(() => [...document.querySelectorAll('#dsPk .ft button')].every((e) => e.checkVisibility())); await p.keyboard.press('Escape'); await p.waitForTimeout(400); ok(n1 != n2 && ft && !(await p.locator('#dsPk').count()), 'النظرة السريعة: التالية، وأزرارها ظاهرة، والإغلاق');
 
-  // 3) قائمة الإرسال: رابط ثم رمز لكل جمعية، ويسجل ما فُتح
+  // 3) قائمة الإرسال: رسالة واحدة لكل جمعية فيها رابطها، ويسجل ما فُتح
   await p.evaluate(() => dsLinksRun(ADM.lf.ids.slice(0, 2), 30)); await p.waitForSelector('[data-sw]'); await p.waitForTimeout(300);
   const wa = await p.evaluate(() => [...document.querySelectorAll('[data-sw],[data-sp2]')].map((a) => decodeURIComponent(a.href)));
-  ok(wa.length == 4 && wa.every((u) => u.startsWith('https://wa.me/')) && wa.filter((u) => /\/u\//.test(u)).length == 2 && !wa.some((u) => /\/u\//.test(u) && /\b\d{6}\b/.test(u.split('text=')[1])), 'رابط الجمعية ورمزها في رسالتين منفصلتين');
-  await p.context().route('https://wa.me/**', (r) => r.abort()); await p.evaluate(() => document.querySelectorAll('[data-sw],[data-sp2]').forEach((a) => a.removeAttribute('target') || a.addEventListener('click', (e) => e.preventDefault())));
-  await p.click('[data-sw="0"]'); await p.waitForTimeout(300); ok(await p.evaluate(() => ADM.snd.rows[0].s1 == 1 && !ADM.snd.rows[0].s2), 'يُسجَّل فتح الرابط وينتظر الرمز');
+  ok(wa.length == 2 && wa.every((u) => u.startsWith('https://wa.me/') && /\/u\//.test(u) && /ويعمل حتى/.test(u)) && new Set(wa.map((u) => u.match(/\/u\/([\w-]+)/)[1])).size == 2, 'رسالة واحدة لكل جمعية فيها رابطها الخاص ومدته');
+  await p.context().route('https://wa.me/**', (r) => r.abort()); await p.evaluate(() => document.querySelectorAll('[data-sw]').forEach((a) => a.removeAttribute('target') || a.addEventListener('click', (e) => e.preventDefault())));
+  await p.click('[data-sw="0"]'); await p.waitForTimeout(300); ok(await p.evaluate(() => ADM.snd.rows[0].s1 == 1 && !ADM.snd.rows[1].s1), 'يُسجَّل فتح الرسالة');
 
   // 4) مراجعة التحديث: اعتماد بند دون آخر
   await at(p, '', '.ds-q'); ok(await p.evaluate(() => ADM.mod) == 'home', 'عنوان اللوحة يفتح اليوم دائمًا'); await p.evaluate(() => [...document.querySelectorAll('.ds-q li')].find((l) => /أرسلت تحديث/.test(l.innerText)).querySelector('button').click()); await p.waitForSelector('#rvOk');
