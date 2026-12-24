@@ -80,6 +80,8 @@ const safeJson = (v) => JSON.stringify(v).replace(/[<\u2028\u2029]/g, (c) => '\\
 // البيانات الكبيرة تُحقن نصاً يُقرأ بـ JSON.parse: أسرع بكثير في المتصفح من قراءة كائن JavaScript بالحجم نفسه
 const bigJson = (v) => `JSON.parse(${safeJson(JSON.stringify(v))})`;
 
+// أقسام لها رابط داخل الموقع بلا صفحة مستقلة
+const SECTIONS = { '/services': '/#/services', '/board': '/#/board', '/platforms': '/#/platforms', '/home': '/' };
 async function servePage(req, env, user, match) {
   const asset = await env.ASSETS.fetch(new Request(new URL('/', req.url), { headers: req.headers }));
   if (!asset.ok) return asset;
@@ -89,7 +91,7 @@ async function servePage(req, env, user, match) {
   const item = match && match.read ? seo.readItems((await readState(env, null)).asirContent?.value).get(match.read) || null : null;
   const meta = seo.head(env, url, match || seo.matchPage('/'), pub, item);
   html = seo.apply(html, meta).replace('</head>', ts.meta(env) + '</head>');
-  const missing = match && ((match.lic && !pub.some((x) => String(x.lic) === match.lic)) || (match.read && !item));
+  const missing = match && (match.none || (match.lic && !pub.some((x) => String(x.lic) === match.lic)) || (match.read && !item));
   html = inject(html, 'PUB', bigJson(pub));
   html = inject(html, 'STATE', bigJson(await readState(env, user)));
   html = inject(html, 'EDITION', safeJson(ed.clientEdition(env, offKeys(env))));
@@ -593,7 +595,14 @@ export default {
       const isPage = !!match;
       if (env.SITE_MODE === 'public') {
         if (SITE_ASSET.test(url.pathname)) return await serveSiteAsset(req, env, url);
-        if (!isPage) return withHeaders(await env.ASSETS.fetch(req), assetCache(url, env));
+        if (!isPage) {
+          const file = await env.ASSETS.fetch(req);
+          // عنوان خاطئ أو قديم كُتب في المتصفح: صفحة «غير موجودة» بقائمة الموقع، لا شاشة بيضاء. الملفات والبرامج تأخذ 404 كما هي
+          const typed = file.status === 404 && ed.isLaunch(env) && req.method === 'GET' && !/\.\w+$/.test(url.pathname) && /text\/html/.test(req.headers.get('Accept') || '');
+          if (!typed) return withHeaders(file, assetCache(url, env));
+          const sec = SECTIONS[url.pathname.replace(/\/$/, '')];
+          return sec ? Response.redirect(`${url.origin}${sec}`, 302) : await servePage(req, env, await requireUser(req, env).catch(() => null), { none: true });
+        }
         let user = null;
         try { user = await requireUser(req, env); } catch { /* visitor */ }
         return await servePage(req, env, user, match);

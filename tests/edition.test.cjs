@@ -37,7 +37,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   // 4) اللوحة
   const t = await page(); bad.length = 0; await t.goto(BASE + '/#/admin'); await t.waitForTimeout(2200);
   const mods = await t.evaluate(() => MODS.map((x) => x[0]).filter(can));
-  ok(!mods.some((x) => ['chub', 'consults', 'projects', 'communities', 'diag', 'trouble', 'analytics', 'plan', 'launch'].includes(x)) && ['directory', 'content', 'inbox', 'updates', 'users'].every((x) => mods.includes(x)), 'وحدات اللوحة: ' + mods.join(' '));
+  ok(!mods.some((x) => ['chub', 'consults', 'projects', 'communities', 'diag', 'trouble', 'analytics', 'compliance', 'launch'].includes(x)) && ['directory', 'content', 'inbox', 'updates', 'users', 'plan', 'subc'].every((x) => mods.includes(x)), 'وحدات اللوحة: ' + mods.join(' '));
   ok(!bad.length, 'لا طلبات مرفوضة عند فتح اللوحة ' + bad);
   await t.evaluate(() => goMod('projects')); ok(await t.evaluate(() => ADM.mod) == 'home', 'فتح وحدة مغلقة يعيد للوحتي');
   // 5) المختبر كما كان

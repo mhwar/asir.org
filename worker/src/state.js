@@ -1,7 +1,7 @@
 // Shared team state per dashboard module, stored as versioned JSON documents.
 import { fail } from './http.js';
 import { can } from './auth.js';
-import { stateOff } from './edition.js';
+import { isLaunch, stateOff } from './edition.js';
 
 // key -> { module: permission module, public: shown on the public site }
 // ما يظهر للزائر من asirPro: لا بريد ولا جوال ولا تفاصيل احتياجات
@@ -80,7 +80,8 @@ export async function readState(env, user) {
     if (!spec || stateOff(env, r.key, spec.module)) continue;
     // صاحب الصلاحية يرى القيمة كاملة؛ غيره (زائر أو مستخدم بلا صلاحية على الوحدة) يرى الجزء العام فقط إن كانت الوحدة عامة
     const full = user && can(user, spec.module);
-    const team = !full && user && spec.team;                 // عضو فريق مسجّل بلا صلاحية الوحدة: نسخة الفريق
+    // عضو فريق مسجّل بلا صلاحية الوحدة: نسخة الفريق. في الإطلاق يلزمه باب «المجلس» كما في جدول الصلاحيات
+    const team = !full && user && spec.team && (!isLaunch(env) || spec.module !== 'plan' || can(user, 'board')) && spec.team;
     if (!full && !spec.public && !team) continue;
     let value = r.value;
     const proj = team ? spec.team : !full ? spec.pub : null;
