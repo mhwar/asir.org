@@ -4781,7 +4781,7 @@ function setDV(v){if(v=='map'){setMap(true);v='table'}DV=v;altShown=60;renderVta
 /* رابط الدليل يحمل اختيار الزائر: #/directory?gov=بيشة. منه يُفتح ويُشارك ويُحدّث ويُرجع إليه، و«دليل الجمعيات» بلا اختيار يعرض الكل */
 const dirQS=(o={})=>{const u=new URLSearchParams();for(const k of ['gov','grp','s1','sup','era'])if(o[k]&&o[k].length)u.set(k,[].concat(o[k]).join('|'));if(o.q&&o.q.trim())u.set('q',o.q.trim());const t=u.toString();return 'directory'+(t?'?'+t:'')};
 const dirNow=()=>dirQS({...FL,q:$('#q2').value});
-function dirSync(){if(curPg!='directory')return;const h=dirNow();if(dirQS(dirRead())==h)return;try{history.replaceState(history.state,'','#/'+h)}catch(e){return}curPath=decodeURIComponent(h)}
+function dirSync(){if(curPg!='directory')return;const h=dirNow();if(dirQS(dirRead())==h)return;try{history.replaceState(history.state,'',rootH()+h)}catch(e){return}curPath=decodeURIComponent(h)}
 function dirRead(){const o={};for(const [k,v] of new URLSearchParams(location.hash.split('?').slice(1).join('?'))){if(k=='q')o.q=v.slice(0,120);else if(['gov','grp','s1','sup','era'].includes(k))o[k]=v.split('|').filter(Boolean).slice(0,20)}return o}
 function dirApply(){const o=dirRead();if(dirQS(o)==dirNow())return;select(null);for(const k in FL)FL[k]=o[k]||[];$('#q').value=$('#q2').value=o.q||'';altShown=60;dirOpn=0;applyFilters()}
 /* من اختار محافظة أو مجالًا واحدًا يرى اسمه في العنوان والمسار ولسان المتصفح */
@@ -6272,7 +6272,9 @@ if(EDITION)Object.assign(ROUTES,{contact:'svc',found:'svc',partner:'svc',update:
 let curPage=null;
 let curPath=null;
 let backY=0;const toY=y=>window.scrollTo({top:y,behavior:'instant'});
-function go(path){path=String(path).replace(/^#?\/?/,'');if(EDITION&&curPg=='directory')dirSync();try{if(EDITION&&curPg!='admin')history.replaceState({y:scrollY},'');history.pushState(null,'','#/'+path)}catch(e){}route(path)}
+/* من دخل من عنوان مباشر (/news) ثم انتقل: الرابط يصير للصفحة الجديدة وحدها. روابط الجمعيات الخاصة تبقى كما هي */
+const rootH=()=>EDITION&&!/^\/[ud]\//.test(location.pathname)?'/#/':'#/';
+function go(path){path=String(path).replace(/^#?\/?/,'');if(EDITION&&curPg=='directory')dirSync();try{if(EDITION&&curPg!='admin')history.replaceState({y:scrollY},'');history.pushState(null,'',rootH()+path)}catch(e){}route(path)}
 function route(path){document.body.classList.add('routed');
  const h=path!==undefined?path:decodeURIComponent((location.hash||'').replace(/^#\/?/,'')||(ATLAB?'':location.pathname||'').replace(/^\/|\/$|index\.html$/g,''));curPath=h;const[r,arg]=(EDITION&&h.startsWith('directory?')?'directory':h).split('/');if(edOff('pages',r)&&toLab())return;const pg=edOff('pages',r)?'nf':ROUTES[r]??(r?'nf':'home');
  if($('#portal').classList.contains('on'))closePortal();closeAll();

@@ -91,7 +91,7 @@ export function sitemap(env, url, pub, reads = new Map()) {
 /** وسوم الصفحة: { title, head } — head يُحقن مكان <!--@SEO--> */
 export function head(env, url, match, pub, item = null) {
   const o = origin(env, url);
-  let t = NAME, d = isLaunch(env) ? DESC_LAUNCH : DESC, path = match ? match.path : '/', type = 'website';
+  let t = NAME, d = isLaunch(env) ? DESC_LAUNCH : DESC, path = (match && match.path) || '/', type = 'website';
   const org = { '@type': 'NGO', '@id': `${o}/#org`, name: NAME, url: `${o}/`, logo: `${o}/brand-kit/asir-council-logo.png`,
     email: 'info.ase@ccsa.org.sa', areaServed: { '@type': 'AdministrativeArea', name: 'منطقة عسير' } };
   const graph = [org, { '@type': 'WebSite', '@id': `${o}/#site`, name: NAME, url: `${o}/`, inLanguage: 'ar', publisher: { '@id': `${o}/#org` } }];
@@ -121,9 +121,11 @@ export function head(env, url, match, pub, item = null) {
         : { '@type': item.type === 'story' ? 'Article' : 'NewsArticle', headline: item.t.slice(0, 110), description: d, image: img, url: o + path, inLanguage: 'ar', author: by, publisher: by, ...(day ? { datePublished: day } : {}) });
     } else t = `المحتوى غير متاح — ${NAME}`;
   }
-  const robotsMeta = isPublic(env) ? 'index,follow' : 'noindex,nofollow';
+  const none = match && match.none;
+  if (none) t = `الصفحة غير موجودة — ${NAME}`;
+  const robotsMeta = isPublic(env) && !none ? 'index,follow' : 'noindex,nofollow';
   const h = [
-    `<link rel="canonical" href="${esc(o + path)}">`,
+    none ? '' : `<link rel="canonical" href="${esc(o + path)}">`,
     `<meta name="robots" content="${robotsMeta}">`,
     `<meta property="og:site_name" content="${esc(NAME)}">`,
     `<meta property="og:url" content="${esc(o + path)}">`,
