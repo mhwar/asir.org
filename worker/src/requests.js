@@ -1,7 +1,7 @@
 // Association update links + update requests + council review.
 import { fail } from './http.js';
 import { audit, updateAssociation, dataIssues, healthFacts } from './db.js';
-import { stamp, itemsOfReq } from './essentials.js';
+import { stamp, itemsOfReq, ESS } from './essentials.js';
 
 const NOW = "strftime('%Y-%m-%dT%H:%M:%SZ','now')";
 const enc = new TextEncoder();
@@ -96,6 +96,8 @@ export const UFIELDS = {
   // من صفحة التحديث العامة: نصّان للمراجع لا يُكتبان في السجل
   fixNote:  { l: 'تصحيح في البيانات الرسمية', kind: 'note', v: txt(600), pubOnly: true },
   wantLink: { l: 'رابط خاص لبقية البيانات', kind: 'note', v: (x) => (x ? 'مطلوب' : null), pubOnly: true },
+  // ما ضغطت الجمعية أمامه «صحيح» في صفحة الرابط: يعتمده الفريق فيصير مؤكدًا، ولا يغيّر قيمة
+  okItems:   { l: 'أكدت أنه صحيح كما هو', kind: 'confirm', v: list, pubOnly: true },
   // corrections to official fields (locked in the portal; sent as «طلب تصحيح» with an optional document)
   n:         { l: 'اسم الجمعية الرسمي (تصحيح)', kind: 'assoc', col: 'name_ar', v: txt(200), fix: true },
   lic:       { l: 'رقم الترخيص (تصحيح)', kind: 'assoc', col: 'license_no', v: (x) => { x = String(x ?? '').trim(); if (!/^\d{1,20}$/.test(x)) fail(422, 'invalid', 'رقم الترخيص أرقام فقط'); return x; }, fix: true },
@@ -106,6 +108,7 @@ export const UFIELDS = {
   consent:   { l: 'موافقة نشر التواصل', kind: 'assoc', col: 'contact_consent', v: (x) => (x ? 1 : 0), personal: true },
   pres:      { l: 'اسم رئيس مجلس الإدارة', kind: 'contact', col: 'president_name', v: txt(120), personal: true },
   presEmail: { l: 'بريد الرئيس', kind: 'contact', col: 'president_email', v: email, personal: true },
+  presMobile:{ l: 'جوال الرئيس', kind: 'contact', col: 'president_mobile', v: mobile, personal: true },
   del:       { l: 'اسم المفوض', kind: 'contact', col: 'delegate_name', v: txt(120), personal: true },
   delEmail:  { l: 'بريد المفوض', kind: 'contact', col: 'delegate_email', v: email, personal: true },
   delMobile: { l: 'جوال المفوض', kind: 'contact', col: 'delegate_mobile', v: mobile, personal: true },
@@ -155,7 +158,13 @@ export async function currentValues(env, id, withPersonal) {
   return a;
 }
 
-// ─── links ───────────────────────────────────────────────
+// ─── links ───
+// رمز الرابط مشتق من مفتاح المنصة ووقت إنشائه، فيُعاد عرضه للفريق للتذكير دون حفظه في قاعدة البيانات.
+// الروابط الأقدم من هذا رموزها عشوائية ولا يمكن عرضها من جديد (وقت إنشائها بلا أجزاء الثانية).
+async function linkTokens(env, rows) {
+  const k = await crypto.subtle.importKey('raw', Uint8Array.from((await sessionKey(env)).match(/../g).map((x) => parseInt(x, 16))), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return Promise.all(rows.map(async (r) => b64url(new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(`link.${r.association_id}.${r.created_at}`))))));
+}
 export async function createLinks(env, req, user, body) {
   // لقطات المؤشر المرسلة مع الروابط (من اللوحة) تُحفظ لتعرضها صفحة التحديث
   if (body.hs && typeof body.hs === 'object') {
@@ -173,20 +182,44 @@ export async function createLinks(env, req, user, body) {
   const { results: names } = await env.DB.prepare(
     `SELECT a.id, a.name_ar AS name, a.license_no AS lic, g.name_ar AS gov FROM associations a JOIN governorates g ON g.id = a.governorate_id
       WHERE a.deleted_at IS NULL AND a.id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
-  const withPin = body.pin !== false;
-  for (const a of names) {
-    const token = newToken();
+  const withPin = body.pin !== false, now = new Date(), at = now.toISOString(), until = new Date(now.getTime() + days * 864e5).toISOString().slice(0, 19) + 'Z';
+  const tokens = await linkTokens(env, names.map((a) => ({ association_id: a.id, created_at: at })));
+  for (const [i, a] of names.entries()) {
+    const token = tokens[i];
     const pin = withPin ? String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000) : null;
     stmts.push(env.DB.prepare(
-      `INSERT INTO update_links (association_id, token_hash, pin_hash, created_by, expires_at) VALUES (?1, ?2, ?3, ?4, strftime('%Y-%m-%dT%H:%M:%SZ','now', ?5))`
-    ).bind(a.id, await sha256(token), pin ? await sha256(token + ':' + pin) : null, user.email, `+${days} days`));
-    rows.push({ association_id: a.id, name: a.name, lic: a.lic, gov: a.gov, url: `${origin}/u/${token}`, pin });
+      `INSERT INTO update_links (association_id, token_hash, pin_hash, created_by, created_at, expires_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)`
+    ).bind(a.id, await sha256(token), pin ? await sha256(token + ':' + pin) : null, user.email, at, until));
+    rows.push({ association_id: a.id, name: a.name, lic: a.lic, gov: a.gov, url: `${origin}/u/${token}`, pin, expires: until });
   }
   if (body.replace !== false) // one active link per association: revoke older ones
     stmts.unshift(env.DB.prepare(`UPDATE update_links SET revoked_at = ${NOW} WHERE revoked_at IS NULL AND association_id IN (${names.map(() => '?').join(',')})`).bind(...names.map((a) => a.id)));
   for (let i = 0; i < stmts.length; i += 90) await env.DB.batch(stmts.slice(i, i + 90));
   await audit(env, req, user.email, 'create', 'update_links', null, null, { count: rows.length, days });
   return { days, links: rows };
+}
+
+/** يعيد عنوان الرابط الساري نفسه للفريق: للتذكير أو لإعادة الإرسال */
+export async function showLinks(env, req, user, body) {
+  const ids = [...new Set((body.ids || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 600), rows = [];
+  if (!ids.length) fail(422, 'invalid', 'اختر رابطًا واحدًا على الأقل');
+  for (let i = 0; i < ids.length; i += 90) rows.push(...(await env.DB.prepare(
+    `SELECT l.id, l.association_id, l.token_hash, l.created_at, l.expires_at, (l.pin_hash IS NOT NULL) AS has_pin, a.name_ar AS name, a.license_no AS lic, g.name_ar AS gov
+       FROM update_links l JOIN associations a ON a.id = l.association_id JOIN governorates g ON g.id = a.governorate_id
+      WHERE l.revoked_at IS NULL AND l.expires_at > ${NOW} AND l.id IN (${ids.slice(i, i + 90).map(() => '?').join(',')})`).bind(...ids.slice(i, i + 90)).all()).results);
+  const T = await linkTokens(env, rows), origin = new URL(req.url).origin, links = [];
+  for (const [i, r] of rows.entries()) if (!r.has_pin && await sha256(T[i]) === r.token_hash) links.push({ id: r.id, association_id: r.association_id, name: r.name, lic: r.lic, gov: r.gov, url: `${origin}/u/${T[i]}`, expires: r.expires_at });
+  if (!links.length) fail(409, 'not_showable', 'هذا الرابط لا يمكن عرضه من جديد. أنشئ رابطًا جديدًا.');
+  await audit(env, req, user.email, 'reveal', 'update_links', null, null, { count: links.length });
+  return { links };
+}
+/** فُتحت رسالة التذكير: يراه الفريق كله فلا تُذكَّر الجمعية مرتين */
+export async function remindedLink(env, req, user, id) {
+  if (!await env.DB.prepare('SELECT id FROM update_links WHERE id = ?1').bind(id).first()) fail(404, 'not_found', 'الرابط غير موجود');
+  await audit(env, req, user.email, 'remind', 'update_links', id);
+}
+export async function openedLink(env, link) {
+  await env.DB.prepare(`UPDATE update_links SET opens = opens + 1, last_opened_at = ${NOW} WHERE id = ?1`).bind(link.id).run();
 }
 
 export async function listLinks(env, params) {
@@ -196,7 +229,10 @@ export async function listLinks(env, params) {
             CASE WHEN l.revoked_at IS NOT NULL THEN 'revoked' WHEN l.expires_at < ${NOW} THEN 'expired' ELSE 'active' END AS state
        FROM update_links l JOIN associations a ON a.id = l.association_id
       ${id ? 'WHERE l.association_id = ?1' : ''} ORDER BY l.id DESC LIMIT 1000`).bind(...(id ? [id] : [])).all();
-  return results;
+  const { results: rem } = await env.DB.prepare("SELECT entity_id AS id, max(at) AS at FROM audit_log WHERE entity = 'update_links' AND action = 'remind' GROUP BY entity_id").all();
+  const R = new Map(rem.map((r) => [Number(r.id), r.at]));
+  // can_show: رابط بلا رمز أُنشئ بالاشتقاق، فيمكن إرساله من جديد
+  return results.map((r) => ({ ...r, reminded_at: R.get(r.id) || null, can_show: r.state === 'active' && !r.has_pin && r.created_at.includes('.') }));
 }
 
 export async function revokeLink(env, req, user, id) {
@@ -303,22 +339,92 @@ export async function verifyPin(env, req, link, token) {
   return { ok: true, cookie: `${UCOOKIE}=${link.id}.${exp}.${sig}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${UHOURS * 3600}` };
 }
 
+// ─── ما تعرضه صفحة الرابط الخفيفة ───
+const PERSONAL_ESS = ['email', 'mobile', 'rep', 'pres'];
+const REP_KEYS = ['repIs', 'repName', 'repRole', 'repMobile', 'del', 'delMobile', 'exec', 'execMobile', 'presMobile'];
+const REP_AT = { 'المفوض': ['del', 'delMobile'], 'المدير التنفيذي': ['exec', 'execMobile'], 'رئيس مجلس الإدارة': ['pres', 'presMobile'] };
+const today = () => new Date().toISOString().slice(0, 10);
+/** قيمة البند المسجّلة كاملة، أو null إن كان ناقصًا أو لا يصح تأكيده (ترخيص منتهٍ) */
+function essValue(c, k) {
+  if (k === 'cls') return c.grp ? [c.grp, c.s1, c.s2] : null;
+  if (k === 'scope') return c.scope ? [c.scope, c.scope === 'govs' ? c.scopeGovs : []] : null;
+  if (k === 'ben') return c.ben && c.ben.length ? c.ben : null;
+  if (k === 'exp') return c.exp && c.exp >= today() ? c.exp : null;
+  if (k === 'rep') { const W = REP_AT[c.repIs], v = W ? [c.repIs, c[W[0]], c[W[1]]] : [c.repRole, c.repName, c.repMobile]; return v[1] && v[2] ? v : null; }
+  return c[k] || null;
+}
+const essSigs = async (cur, keys) => Object.fromEntries(await Promise.all(keys.map(async (k) => [k, (await sha256(JSON.stringify(essValue(cur, k)))).slice(0, 16)])));
+// الرابط بلا رمز، فلا تخرج معه أسماء ولا أرقام كاملة: ما يكفي ليعرفها صاحبها
+const hideName = (v) => { const w = String(v || '').trim().split(/\s+/).filter(Boolean); return !w.length ? '' : (w.length > 1 ? [w[0], w[w.length - 1]] : w).map((x) => x.slice(0, 2) + '•••').join(' '); };
+const hideTel = (v) => (v ? 'ينتهي بالرقمين ' + String(v).slice(-2) : '');
+const hideMail = (v) => { const [a, d] = String(v || '').split('@'); return d ? `${a.slice(0, 2)}•••@${d}` : ''; };
+const arDate = (v) => (v ? new Date(v + 'T00:00:00Z').toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '');
+const SCOPE_AR = { hq: 'محافظة المقر فقط', region: 'منطقة عسير كاملة', national: 'على مستوى المملكة' };
+const ESS_AR = { n: 'اسم الجمعية', lic: 'رقم الترخيص', exp: 'انتهاء الترخيص', gov: 'المقر', cls: 'التصنيف', scope: 'نطاق الخدمة', about: 'نبذة عن الجمعية', ben: 'من تخدمون', email: 'البريد الرسمي', mobile: 'جوال واتساب', rep: 'ممثل البيانات', pres: 'رئيس مجلس الإدارة' };
+
+export async function pageState(env, link) {
+  const personal = await collectPersonal(env), c = await currentValues(env, link.association_id, personal);
+  const [nt, rq, gv, fd] = await env.DB.batch([
+    env.DB.prepare("SELECT text FROM association_notes WHERE association_id = ?1 AND status = 'open' AND visible = 1 AND kind IS NULL AND text NOT LIKE 'مطلوب استكمال:%' ORDER BY id DESC LIMIT 5").bind(link.association_id),
+    env.DB.prepare("SELECT max(created_at) AS at FROM update_requests WHERE link_id = ?1 AND status = 'pending'").bind(link.id),
+    env.DB.prepare('SELECT name_ar AS n FROM governorates ORDER BY sort'),
+    env.DB.prepare('SELECT f1.name_ar AS g, f2.name_ar AS c, f3.name_ar AS s FROM fields f3 JOIN fields f2 ON f2.id = f3.parent_id JOIN fields f1 ON f1.id = f2.parent_id WHERE f3.level = 3 ORDER BY f1.id, f2.id, f3.id'),
+  ]);
+  const show = { exp: arDate(c.exp), cls: [...new Set([c.grp, c.s1, c.s2])].filter(Boolean).join('، '), ben: (c.ben || []).join('، '),
+    scope: c.scope === 'govs' ? (c.scopeGovs || []).join('، ') || 'محافظات محددة' : SCOPE_AR[c.scope] || '' };
+  const items = ESS.filter((k) => personal || !PERSONAL_ESS.includes(k)).map((k) => {
+    const v = essValue(c, k), it = { k, l: ESS_AR[k], have: !!v };
+    if (k === 'exp' && !v && c.exp) it.was = arDate(c.exp);
+    if (v) it.v = k === 'email' ? hideMail(v) : k === 'mobile' ? hideTel(v) : k === 'pres' ? hideName(v) : k === 'rep' ? `${v[0] || 'ممثل البيانات'}، ${hideName(v[1])}، ${hideTel(v[2])}` : show[k] || v;
+    return it;
+  });
+  const who = personal ? Object.fromEntries(Object.entries(REP_AT).map(([r, [n, m]]) => [r, [hideName(c[n]), hideTel(c[m])]])) : {};
+  return { id: link.id, name: c.n, gov: c.gov, items, who, repIs: personal ? c.repIs : null, expires: arDate(link.expires_at.slice(0, 10)), sent: rq.results[0].at ? arDate(rq.results[0].at.slice(0, 10)) : '',
+    notes: nt.results.map((x) => x.text), govs: gv.results.map((x) => x.n), fields: fd.results.map((x) => [x.g, x.c, x.s]), max: { about: 400 },
+    // قيم منشورة أصلًا: تُعبّأ في خانات التعديل
+    cur: { n: c.n, lic: c.lic, exp: c.exp, gov: c.gov, grp: c.grp, s1: c.s1, s2: c.s2, scope: c.scope, scopeGovs: c.scopeGovs, about: c.about, ben: c.ben },
+    more: { logo: c.logo ? `/u-logo/${link.association_id}` : '', progs: c.progs, web: c.web, social: c.social, ...(c.page ? { nums: c.nums, numsSrc: c.numsSrc, vision: c.vision, visit: c.visit, awards: c.awards, guides: c.guides } : {}) }, page: !!c.page };
+}
+
 // ─── submission (multipart: data = JSON, submitter_name, submitter_role, note, files logo / licFile) ───
-export async function submitRequest(env, req, link) {
+export async function submitRequest(env, req, link, launch) {
   const form = await req.formData();
   let data;
   try { data = JSON.parse(form.get('data') || '{}'); } catch { fail(400, 'bad_json', 'صيغة غير صحيحة'); }
   const personal = await collectPersonal(env);
   const cur = await currentValues(env, link.association_id, personal);
+  // الصفحة الخفيفة (v=2): يصل معها ما أكدته الجمعية كما هو، والخطأ يشير إلى حقله
+  const v2 = form.get('v') === '2', okay = new Set();
+  // الرابط بلا رمز لا يقبل إلا إرسال صفحته: الصيغة الأقدم تكشف هل طابق الرقم المكتوب المسجّل، وبلا حد للمحاولات
+  if (launch && !link.pin_hash && !v2) fail(422, 'invalid', 'أعيدوا فتح الرابط ثم أرسلوا من الصفحة');
+  if (v2) {
+    const open = await env.DB.prepare("SELECT count(*) AS n FROM update_requests WHERE link_id = ?1 AND status = 'pending'").bind(link.id).first();
+    if (open.n >= 10) fail(429, 'pending', 'وصلتنا عدة تحديثات من هذا الرابط ولم تُراجع بعد. تواصلوا مع المجلس لأي تعديل آخر.');
+    if (!txt(120)(form.get('submitter_name'))) fail(422, 'invalid', 'اكتب اسمك', { field: 'submitter_name' });
+    if (!txt(80)(form.get('submitter_role'))) fail(422, 'invalid', 'اختر صفتك في الجمعية', { field: 'submitter_role' });
+  }
+  const same = (a, b) => JSON.stringify(Array.isArray(a) ? [...a].sort() : a) === JSON.stringify(Array.isArray(b) ? [...b].sort() : b);
   const changes = {};
   for (const [k, raw] of Object.entries(data)) {
     const f = UFIELDS[k];
     if (!f || f.file || f.pubOnly) continue;
     if (f.personal && !personal) continue;
     if (f.page && !cur.page) continue;
-    const nv = f.v(raw);
+    let nv;
+    try { nv = f.v(raw); } catch (e) { if (v2 && e.status === 422) fail(422, 'invalid', `${f.l}: ${e.message}`, { field: k }); throw e; }
     const ov = k === 'consent' ? (cur.consent ? 1 : 0) : cur[k] ?? null;
-    if (JSON.stringify(nv ?? null) !== JSON.stringify(f.json ? (ov && ov.length ? ov : null) : ov)) changes[k] = { old: ov, new: nv };
+    if (!same(nv ?? null, f.json ? (ov && ov.length ? ov : null) : ov)) changes[k] = { old: ov, new: nv };
+    else if (v2 && nv != null) itemsOfReq([k]).forEach((x) => okay.add(x)); // كتبت المسجّل نفسه: تأكيد له
+  }
+  if (v2) {
+    if (changes.nums && changes.nums.new && !(changes.numsSrc ? changes.numsSrc.new : cur.numsSrc)) fail(422, 'invalid', 'اكتب مصدر الأرقام وفترتها', { field: 'numsSrc' });
+    let L = []; try { L = JSON.parse(form.get('ok') || '[]'); } catch { L = []; }
+    (Array.isArray(L) ? L : []).forEach((x) => okay.add(String(x)));
+    const changed = new Set(itemsOfReq(Object.keys(changes)));
+    if (changes.grp || changes.s1 || changes.s2) changed.add('cls');
+    if (REP_KEYS.some((k) => changes[k])) changed.add('rep');
+    const ok = ESS.filter((k) => okay.has(k) && !changed.has(k) && essValue(cur, k));
+    if (ok.length) changes.okItems = { old: null, new: ok, sig: await essSigs(cur, ok) };
   }
   if (changes.scopeGovs) await checkGovs(env, changes.scopeGovs.new);
   // التصنيف من دليل نوى: الدرجات الثلاث يجب أن تكون بنداً قائماً بالترتيب نفسه
@@ -360,10 +466,10 @@ export async function submitRequest(env, req, link) {
   const who = txt(120)(form.get('submitter_name')), role = txt(80)(form.get('submitter_role')), note = txt(600)(form.get('note'));
   const r = await env.DB.prepare(
     `INSERT INTO update_requests (association_id, link_id, changes, files, submitter_name, submitter_role, note) VALUES (?1,?2,?3,?4,?5,?6,?7) RETURNING id`
-  ).bind(link.association_id, link.id, JSON.stringify(changes), Object.keys(files).length ? JSON.stringify(files) : null, who, role, note).first();
+  ).bind(link.association_id, link.id, JSON.stringify(changes), v2 || Object.keys(files).length ? JSON.stringify(v2 ? { ...files, _v: 2 } : files) : null, who, role, note).first();
   await env.DB.prepare('UPDATE update_links SET submissions = submissions + 1 WHERE id = ?1').bind(link.id).run();
   await audit(env, req, 'link:' + link.id, 'create', 'update_requests', r.id, null, { association_id: link.association_id, fields: Object.keys(changes) });
-  return { id: r.id, fields: Object.keys(changes), confirmed };
+  return v2 ? { id: r.id } : { id: r.id, fields: Object.keys(changes), confirmed };
 }
 
 // ─── صفحة التحديث العامة /update: ممثل الجمعية يعدّل المنشور مباشرة دون انتظار رابط ───
@@ -426,7 +532,7 @@ export async function getRequest(env, id, withContact = false) {
     const isFile = !!f.file;
     return { k, l: f.l, kind: f.kind, personal: !!f.personal, file: isFile,
       old: isFile ? (c.old ? '/api/files/' + c.old : null) : c.old,
-      new: isFile ? '/api/files/' + c.new : c.new };
+      new: isFile ? '/api/files/' + c.new : k === 'okItems' ? c.new.map((x) => ESS_AR[x] || x) : c.new };
   });
   let by = null; try { by = (JSON.parse(r.files || '{}') || {})._by || null; } catch { by = null; }
   return { ...r, changes: undefined, files: undefined, direct: !r.link_id, by: withContact ? by : null, items, applied: r.applied ? JSON.parse(r.applied) : null };
@@ -439,7 +545,12 @@ export async function reviewRequest(env, req, user, id, body) {
   const changes = JSON.parse(r.changes);
   const apply = body.decision === 'reject' ? [] : [...new Set(body.apply || [])].filter((k) => k in changes);
   const note = txt(600)(body.note);
-  const direct = !r.link_id, info = Object.keys(changes).filter((k) => UFIELDS[k] && UFIELDS[k].pubOnly);
+  const direct = !r.link_id, info = Object.keys(changes).filter((k) => UFIELDS[k] && UFIELDS[k].pubOnly && k !== 'okItems');
+  let v2 = false; try { v2 = JSON.parse(r.files || '{}')?._v === 2; } catch { v2 = false; }
+  // ما أكدته الجمعية كما هو يُؤكد فقط إن بقيت قيمته كما رأتها
+  let okItems = [];
+  if (apply.includes('okItems')) { const cur = await currentValues(env, r.association_id, true), S = await essSigs(cur, changes.okItems.new); okItems = changes.okItems.new.filter((k) => essValue(cur, k) && S[k] === (changes.okItems.sig || {})[k]); }
+  if (v2 && apply.some((k) => REP_KEYS.includes(k))) okItems.push('rep');
   if (direct && body.decision !== 'reject' && body.verified !== true) fail(409, 'unverified', 'تحقق أولاً من صفة المرسل في الجمعية، ثم اعتمد الطلب');
 
   const assocPatch = {}, profile = {}, contact = {};
@@ -484,7 +595,7 @@ export async function reviewRequest(env, req, user, id, body) {
     await audit(env, req, user.email, 'update', 'association_contacts', r.association_id, null, { fields: cols, via_request: id });
   }
   // ما أرسلته الجمعية واعتمده الفريق مؤكد من مصدره، والتصنيف يؤكده المراجع
-  await stamp(env, r.association_id, { confirm: [...itemsOfReq(apply), ...(body.field_id ? ['cls'] : [])], by: user.email, src: direct ? 'صفحة التحديث' : 'رابط التحديث' });
+  await stamp(env, r.association_id, { confirm: [...itemsOfReq(apply), ...okItems, ...(body.field_id ? ['cls'] : [])], by: user.email, src: direct ? 'صفحة التحديث' : 'رابط التحديث' });
   const all = Object.keys(changes).length - info.length;
   const status = body.decision !== 'reject' && !all ? 'approved' : !apply.length ? 'rejected' : apply.filter((k) => !info.includes(k)).length === all ? 'approved' : 'partial';
   await env.DB.prepare(

@@ -13,6 +13,7 @@ import * as pf from './profile.js';
 import { stamp, itemsOfCols } from './essentials.js';
 import * as dg from './diag.js';
 import { diagPage } from './diagpage.js';
+import { updatePage } from './updatepage.js';
 import { brandApi, serveBrand } from './brand.js';
 import * as msg from './messages.js';
 import * as al from './alerts.js';
@@ -112,8 +113,9 @@ async function servePage(req, env, user, match) {
   return withHeaders(new Response(html, { status: missing ? 404 : 200, headers: h }));
 }
 
-async function servePortal(req, env, token) {
+async function servePortal(req, env, token, launch) {
   const link = await rq.resolveLink(env, req, token);
+  if (!link && launch) return shell(`<h1>انتهى هذا الرابط</h1><p>انتهت مدته أو أُرسل لجمعيتكم رابط أحدث منه. استخدموا آخر رابط وصلكم، أو اطلبوا رابطًا جديدًا من فريق المجلس.</p><p><a href="/#/contact" style="color:#1249FF">تواصلوا مع المجلس</a></p>`, 404, { 'Referrer-Policy': 'no-referrer' });
   if (!link) return shell(`<h1>مجلس الجمعيات الأهلية بعسير</h1><p>رابط التحديث غير صالح أو انتهت مدته.</p><p>تواصل مع فريق المجلس لإرسال رابط جديد.</p>`, 404);
   if (req.method === 'POST') {
     const r = await rq.verifyPin(env, req, link, token);
@@ -121,6 +123,7 @@ async function servePortal(req, env, token) {
     return withHeaders(new Response(null, { status: 303, headers: { Location: `/u/${token}`, 'Set-Cookie': r.cookie, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } }));
   }
   if (!(await rq.pinOk(env, req, link))) return pinForm(await rq.linkIntro(env, link));
+  if (launch) return diagHtml(env, updatePage(await rq.pageState(env, link), `/api/u/${token}`));
   const asset = await env.ASSETS.fetch(new Request(new URL('/', req.url), { headers: req.headers }));
   let html = await asset.text();
   // public directory fields only (what the public site will show); internal data stays out
@@ -301,12 +304,14 @@ async function api(req, env, url, site = env) {
   }
 
   // Association update link (no account: the link itself is the credential)
-  const um = path.match(/^\/api\/u\/([A-Za-z0-9_-]{20,64})$/);
+  const um = path.match(/^\/api\/u\/([A-Za-z0-9_-]{20,64})(\/open)?$/);
   if (um && m === 'POST') {
     const link = await rq.resolveLink(env, req, um[1]);
     if (!link) fail(404, 'invalid_link', 'رابط التحديث غير صالح أو انتهت مدته');
     if (!(await rq.pinOk(env, req, link))) fail(401, 'pin_required', 'انتهت الجلسة. أعد فتح الرابط وأدخل رمز الدخول.');
-    return json(await rq.submitRequest(env, req, link), 201);
+    // فتح الصفحة يُحسب من المتصفح، لا من معاينة واتساب للرابط
+    if (um[2]) { await rq.openedLink(env, link); return json({ ok: true }); }
+    return json(await rq.submitRequest(env, req, link, ed.isLaunch(site)), 201);
   }
 
   // Assessment link (self or visiting expert): token + PIN cookie, no account
@@ -487,6 +492,9 @@ async function api(req, env, url, site = env) {
     if (m === 'GET') { requirePerm(user, 'updates'); return json({ data: await rq.listLinks(env, url.searchParams) }); }
     if (m === 'POST') { requirePerm(user, 'updates', 'write'); return json(await rq.createLinks(env, req, user, await readJson(req)), 201); }
   }
+  if (path === '/api/update-links/show' && m === 'POST') { requirePerm(user, 'updates', 'write'); return json(await rq.showLinks(env, req, user, await readJson(req))); }
+  const lr = path.match(/^\/api\/update-links\/(\d+)\/reminded$/);
+  if (lr && m === 'POST') { requirePerm(user, 'updates', 'write'); await rq.remindedLink(env, req, user, idFrom(lr[1])); return json({ ok: true }); }
   const lm = path.match(/^\/api\/update-links\/(\d+)\/revoke$/);
   if (lm && m === 'POST') { requirePerm(user, 'updates', 'write'); await rq.revokeLink(env, req, user, idFrom(lm[1])); return json({ ok: true }); }
   if (path === '/api/update-requests' && m === 'GET') { requirePerm(user, 'updates'); return json({ data: await rq.listRequests(env, url.searchParams) }); }
@@ -550,7 +558,7 @@ export default {
       const dtm = url.pathname.match(/^\/d\/t\/(\d+)\/?$/);
       if (dtm) return await serveDiagTeam(req, lab, Number(dtm[1]));
       const pm = url.pathname.match(/^\/u\/([A-Za-z0-9_-]{20,64})\/?$/);
-      if (pm) return await servePortal(req, lab, pm[1]);
+      if (pm) return await servePortal(req, lab, pm[1], ed.isLaunch(env));
       const bm = url.pathname.match(/^\/brand\/([a-z0-9-]+)$/);
       if (bm) return withHeaders(await serveBrand(env, bm[1]));
       // شعار المجلس عام (حزمة الهوية): يُعرض في صفحة رمز الدخول قبل أي تحقق
