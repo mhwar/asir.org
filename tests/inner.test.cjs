@@ -36,6 +36,14 @@ const ok = (c, m) => { if (!c) throw new Error(m); console.log('ok ' + m); };
 
   await go('read/x-ev-tawasul'); await p.evaluate(() => document.querySelectorAll('.in-o .lg img').forEach((i) => i.dispatchEvent(new Event('error')))); ok(await p.evaluate(() => { const L = [...document.querySelectorAll('.in-o .lg')]; return L.length && L.every((e) => e.querySelector('svg,i,img')); }), 'الشعار الذي لا يُحمَّل يظهر بدله رمز لا مربع فارغ');
 
+  // المشاركة: زر في الرأس يفتح نافذة، وشريط في آخر النص، والرابط واحد في الجميع
+  const id = 'x-ev-tawasul', L = PUB + '/read/' + id; await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  ok(await p.evaluate((L) => { const a = [...document.querySelectorAll('.in-sh .in-sl a')].map((e) => decodeURIComponent(e.href)); return a.length == 4 && a.every((h) => h.includes(L)) && document.querySelector('.in-sh [data-copy]').dataset.copy == L; }, L), 'شريط المشاركة: أربع قنوات ونسخ، كلها بالرابط النظيف');
+  await p.click('[data-insh]'); await p.waitForTimeout(200); ok(await p.isVisible('#inSd .in-pv b') && (await p.textContent('#inSdT')) == 'شارك الفعالية', 'زر المشاركة يفتح نافذة فيها شكل الرابط');
+  await p.click('#inSd [data-copy]'); await p.waitForTimeout(200); ok(await p.evaluate(() => navigator.clipboard.readText()) == L && /نُسخ/.test(await p.textContent('#inSd [data-copy]')), 'النسخ يؤكد داخل الزر نفسه');
+  await p.keyboard.press('Escape'); ok(!(await p.isVisible('#inSd')) && await p.evaluate(() => document.activeElement.matches('[data-insh]')), 'Esc يغلق النافذة ويعيد التركيز للزر');
+  { const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await c.addInitScript(() => { navigator.share = (d) => { window._sh = d; return Promise.resolve(); }; }); const m = await c.newPage(); await m.goto(PUB + '/#/read/' + id); await m.waitForTimeout(900); await m.tap('[data-insh]'); ok(await m.evaluate(() => window._sh && window._sh.url) == L && !(await m.locator('#inSd').count()), 'الجوال يفتح نافذة المشاركة في الجهاز'); await c.close(); }
+
   // 4) عن المجلس والسياسات
   await go('about'); ok(await p.evaluate(() => document.querySelectorAll('#inPl li').length == document.querySelectorAll('#lhPl ul:not([aria-hidden]) li').length && document.querySelectorAll('#inPl li').length > 20) && await p.isVisible('.in-ab') && !(await p.isVisible('#about .about')), 'تعريف المجلس وكل الجهات الشريكة');
   for (const r of ['privacy', 'accessibility']) { await go(r); await go('news'); await go(r); ok(await n('.page.on h1') == 1 && await n('.page.on .phero h1') == 1, `عنوان واحد في رأس صفحة ${r} ولو أعيد فتحها`); }
