@@ -3,6 +3,9 @@
 // Phase 1 (SITE_MODE=private): every request requires an allowed user.
 // Phase 2 (SITE_MODE=public): the site and /api/public/* open to everyone; the
 // dashboard data and /api/* stay behind login.
+import * as push from './push.js';
+import * as bk from './backup.js';
+import { publicData, visitorHtml } from './pubcache.js';
 import { json, errorResponse, fail, readJson, withHeaders, sorryPage, HttpError } from './http.js';
 import * as keys from './keys.js';
 import { requireUser, requirePerm, can, authMode, previewLogin, previewLogoutCookie } from './auth.js';
@@ -91,15 +94,18 @@ const SECTIONS = { '/services': '/#/services', '/board': '/#/board', '/platforms
 async function servePage(req, env, user, match) {
   const asset = await env.ASSETS.fetch(new Request(new URL('/', req.url), { headers: req.headers }));
   if (!asset.ok) return asset;
-  let html = await asset.text();
-  const { raw, pub, synced } = await db.pagePayload(env);
+  const full = new URL(req.url).searchParams.has('full'), vis0 = !user && !full && ed.isLaunch(env);
+  let html = vis0 ? await visitorHtml(asset) : await asset.text();
+  // الزائر: من الذاكرة ما لم يتغير شيء. الفريق: من القاعدة دائماً
+  const vis = user ? null : await publicData(env), { raw, pub, synced } = vis || (await db.pagePayload(env));
   const url = new URL(req.url);
-  const item = match && match.read ? seo.readItems((await readState(env, null)).asirContent?.value).get(match.read) || null : null;
+  const item = match && match.read ? seo.readItems((vis ? vis.state : await readState(env, null)).asirContent?.value).get(match.read) || null : null;
   const meta = seo.head(env, url, match || seo.matchPage('/'), pub, item);
   html = seo.apply(html, meta).replace('</head>', ts.meta(env) + '</head>');
   const missing = match && (match.none || (match.lic && !pub.some((x) => String(x.lic) === match.lic)) || (match.read && !item));
-  html = inject(html, 'PUB', bigJson(pub));
-  html = inject(html, 'STATE', bigJson(await readState(env, user)));
+  if (vis && !vis.js.pub) vis.js = { pub: bigJson(pub), state: bigJson(vis.state) };
+  html = inject(html, 'PUB', vis ? vis.js.pub : bigJson(pub));
+  html = inject(html, 'STATE', vis ? vis.js.state : bigJson(await readState(env, user)));
   html = inject(html, 'EDITION', safeJson(ed.clientEdition(env, offKeys(env))));
   if (user) {
     html = inject(html, 'RAW', bigJson(raw));
@@ -111,7 +117,7 @@ async function servePage(req, env, user, match) {
   } else {
     html = inject(html, 'RAW', '[]');
   }
-  if (!user && !new URL(req.url).searchParams.has('full')) {
+  if (!user && !full) {
     // الزائر يأخذ حزمة الموقع العام فقط (بلا كود لوحة التحكم)؛ الفريق والبوابة يأخذان الحزمة الكاملة
     html = html.replace(/<script src="(\/assets\/app\.[0-9a-f]{10}\.js)" data-pub="(\/assets\/pub\.[0-9a-f]{10}\.js)"><\/script>/, '<script src="$2"></script>');
     html = html.replace(/<link rel="stylesheet" href="(\/assets\/app\.[0-9a-f]{10}\.css)" data-pub="(\/assets\/pub\.[0-9a-f]{10}\.css)">/, '<link rel="stylesheet" href="$2">');
@@ -267,7 +273,7 @@ async function authRoutes(req, env, url) {
 
 const idFrom = (s) => { const n = Number(s); if (!Number.isInteger(n) || n < 1) fail(400, 'bad_id', 'معرّف غير صالح'); return n; };
 
-async function api(req, env, url, site = env) {
+async function api(req, env, url, site = env, later = () => {}) {
   const path = url.pathname.replace(/\/+$/, '');
   const m = req.method;
 
@@ -297,7 +303,8 @@ async function api(req, env, url, site = env) {
     if (body && ed.kindOff(site, body.kind) && !(await requireUser(req, env).catch(() => null))) fail(404, 'not_available', 'هذه الخدمة غير متاحة حالياً');
     const v = await ts.verify(env, req, body && body.ts);
     if (v === 'unverified' && body) body.details = { ...(body.details && typeof body.details === 'object' ? body.details : {}), _ts: 'unverified' };
-    return json(await msg.submitMessage(env, req, body), 201);
+    const sent = await msg.submitMessage(env, req, body); if (sent.id) later(push.notify(env, ['inbox']));
+    return json(sent, 201);
   }
 
   // صفحة التحديث العامة: نموذج واحد مباشر، بالحماية نفسها، ولا يُعتمد شيء منه قبل تحقق الفريق من المرسل
@@ -308,7 +315,8 @@ async function api(req, env, url, site = env) {
     if (origin && origin !== url.origin) fail(403, 'bad_origin', 'مصدر الطلب غير مسموح');
     const body = (await readJson(req)) || {};
     await ts.verify(env, req, body.ts);
-    return json(await rq.submitPublic(env, req, pu[1], body), 201);
+    const sent = await rq.submitPublic(env, req, pu[1], body); if (sent.id) later(push.notify(env, ['updates']));
+    return json(sent, 201);
   }
 
   // Association update link (no account: the link itself is the credential)
@@ -319,7 +327,8 @@ async function api(req, env, url, site = env) {
     if (!(await rq.pinOk(env, req, link))) fail(401, 'pin_required', 'انتهت الجلسة. أعد فتح الرابط وأدخل رمز الدخول.');
     // فتح الصفحة يُحسب من المتصفح، لا من معاينة واتساب للرابط
     if (um[2]) { await rq.openedLink(env, link); return json({ ok: true }); }
-    return json(await rq.submitRequest(env, req, link, ed.isLaunch(site)), 201);
+    const sent = await rq.submitRequest(env, req, link, ed.isLaunch(site)); later(push.notify(env, ['updates']));
+    return json(sent, 201);
   }
 
   // Assessment link (self or visiting expert): token + PIN cookie, no account
@@ -392,6 +401,28 @@ async function api(req, env, url, site = env) {
   }
   const mm = path.match(/^\/api\/messages\/(\d+)$/);
   if (mm && m === 'PATCH') { requirePerm(user, 'inbox', 'write'); return json(await msg.updateMessage(env, req, user, idFrom(mm[1]), await readJson(req))); }
+
+  const me = path.match(/^\/api\/messages\/(\d+)\/erase$/);
+  if (me && m === 'POST') { requirePerm(user, 'inbox', 'write'); requirePerm(user, 'roles', 'write'); return json(await msg.eraseMessage(env, req, user, idFrom(me[1]), (await readJson(req)).all === true)); }
+
+  // تنبيهات الأجهزة: لكل مستخدم أجهزته
+  if (path === '/api/push' && m === 'GET') return json(await push.info(env, user));
+  if (path === '/api/push' && m === 'POST') return json(await push.subscribe(env, user, await readJson(req)), 201);
+  if (path === '/api/push' && m === 'DELETE') return json(await push.unsubscribe(env, user, await readJson(req)));
+  if (path === '/api/push/waiting' && m === 'GET') return json(await push.waiting(env, (k) => can(user, k)));
+  if (path === '/api/push/test' && m === 'POST') return json({ sent: await push.notify(env, ['inbox', 'updates'], user.id) });
+
+  // النسخ الاحتياطية: لمدير النظام فقط لأن الملف يحمل بيانات شخصية
+  if (path === '/api/backups' || path.startsWith('/api/backups/')) {
+    if (user.role !== 'admin') fail(403, 'forbidden', 'النسخ الاحتياطية لمدير النظام فقط');
+    const [, , , name, act] = path.split('/');
+    if (!name && m === 'GET') return json({ data: await bk.list(env) });
+    if (!name && m === 'POST') { const r = await bk.backup(env, 'manual'); await db.audit(env, req, user.email, 'create', 'backup', r.name, null, { rows: r.rows }); return json(r, 201); }
+    if (name && !act && m === 'GET') return withHeaders(await bk.download(env, req, user, name));
+    if (act === 'sections' && m === 'GET') return json({ data: await bk.sections(env, name) });
+    if (act === 'restore' && m === 'POST') return json(await bk.restoreSection(env, req, user, name, String((await readJson(req)).key || '')));
+    fail(405, 'method_not_allowed', 'غير مسموح');
+  }
 
   if (path === '/api/me') return json({ email: user.email, name: user.name, role: user.role, roleName: user.roleName, permissions: Object.fromEntries(user.perms) });
   if (path === '/api/lookups') return json(await db.lookups(env));
@@ -553,12 +584,20 @@ async function api(req, env, url, site = env) {
 
 export default {
   // Cron يومي (wrangler.toml → [triggers]): يحسب التنبيهات ويخزّنها
-  async scheduled(event, env, ctx) { ctx.waitUntil(al.computeAlerts(ed.labEnv(env)).catch((e) => console.error('alerts', e))); },
-  async fetch(req, env) {
+  async scheduled(event, env, ctx) {
+    const run = (n, f) => f().catch((e) => console.error(n, e));
+    const only = event.cron === '7 5 * * *' ? 'backup' : event.cron === '0 5 * * *' ? 'alerts' : ''; // موعدان: لكل واحد نصيبه من المعالج
+    ctx.waitUntil((async () => {
+      if (only !== 'backup') { await run('alerts', () => al.computeAlerts(ed.labEnv(env))); await run('push', () => push.morning(env)); }
+      if (only !== 'alerts') await run('backup', () => bk.daily(env));
+    })());
+  },
+  async fetch(req, env, ctx) {
     const url = new URL(req.url), lab = ed.labEnv(env);
     try {
       if (url.pathname.startsWith('/api/brand')) { const r = await brandApi(req, env, url); if (r) return r; }
-      if (url.pathname.startsWith('/api/')) return await api(req, lab, url, env);
+      if (url.pathname.startsWith('/api/')) return await api(req, lab, url, env, (p) => ctx.waitUntil(p));
+      if (url.pathname === '/sw.js') return withHeaders(new Response(push.SW, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' } }));
       if (url.pathname.startsWith('/auth/')) return (await authRoutes(req, env, url)) || json({ error: { code: 'not_found' } }, 404);
       const km = url.pathname.match(/^\/k\/([A-Za-z0-9_-]{20,64})\/?$/);
       if (km) return await serveKey(req, env, url, km[1]);
@@ -576,7 +615,7 @@ export default {
       if (lg) { const k = await rq.logoKey(env, Number(lg[1])); if (!k) return json({ error: { code: 'not_found' } }, 404); return withHeaders(await rq.serveFile(env, k)); }
       if (url.pathname.startsWith('/files/public/')) { const r = await dc.servePublic(env, decodeURIComponent(url.pathname.slice(7)), url.searchParams.has('dl')); if (r) return withHeaders(r); return json({ error: { code: 'not_found' } }, 404); }
       if (url.pathname === '/robots.txt') return seo.robots(env, url);
-      if (url.pathname === '/sitemap.xml') return seo.sitemap(env, url, env.SITE_MODE === 'public' ? (await db.pagePayload(env)).pub : [], env.SITE_MODE === 'public' && !ed.pageOff(env, 'read') ? seo.readItems((await readState(env, null)).asirContent?.value) : undefined);
+      if (url.pathname === '/sitemap.xml') return seo.sitemap(env, url, env.SITE_MODE === 'public' ? (await publicData(env)).pub : [], env.SITE_MODE === 'public' && !ed.pageOff(env, 'read') ? seo.readItems((await publicData(env)).state.asirContent?.value) : undefined);
 
       // المنصة السابقة كاملة على /lab: للفريق فقط حتى بعد فتح الموقع للعامة
       if (ed.isLaunch(env) && url.pathname.replace(/\/$/, '') === ed.LAB_PATH) {

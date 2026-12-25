@@ -509,7 +509,7 @@ export async function submitPublic(env, req, lic, body) {
     env.DB.prepare("SELECT count(*) AS n FROM audit_log WHERE action = 'create' AND entity = 'update_requests' AND actor_email = 'public' AND ip = ?1 AND at > strftime('%Y-%m-%dT%H:%M:%SZ','now','-1 hour')").bind(ip),
     env.DB.prepare("SELECT count(*) AS n FROM update_requests WHERE association_id = ?1 AND link_id IS NULL AND status = 'pending'").bind(a.id),
   ]);
-  if (mine.results[0].n >= 5) fail(429, 'rate_limited', 'أرسلت عدة طلبات خلال وقت قصير، حاول بعد قليل');
+  if (mine.results[0].n >= 20) fail(429, 'rate_limited', 'وصلتنا طلبات كثيرة من شبكتك خلال ساعة. حاول بعد ساعة، أو راسلنا على info.ase@ccsa.org.sa');
   if (open.results[0].n >= 5) fail(429, 'pending', 'لدى المجلس طلبات تحديث لهذه الجمعية قيد المراجعة. تواصل معنا إن كان لديك تعديل عاجل.');
   const r = await env.DB.prepare('INSERT INTO update_requests (association_id, link_id, changes, files, submitter_name, submitter_role) VALUES (?1, NULL, ?2, ?3, ?4, ?5) RETURNING id')
     .bind(a.id, JSON.stringify(changes), JSON.stringify({ _by: by }), who, role).first();

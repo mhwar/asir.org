@@ -1,0 +1,28 @@
+# فحص آلي لكل طلب دمج، قبل النشر. النشر نفسه يتم من Cloudflare عند الدمج في main.
+name: فحص الموقع
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: [dupnames urgent launch2 updatelink dashfind, council2 govlink wrongurl, visitorcss]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: npm install --no-save --no-audit --no-fund wrangler@4 axe-core@4 playwright
+      - run: npx playwright install --with-deps chromium
+      - run: python3 build.py --deploy
+      - run: bash tests/ci.sh ${{ matrix.tests }}

@@ -2,6 +2,7 @@
 // البيانات الوصفية (الاسم، الفئة، الدورة…) تُحفظ في app_state (asirDocs / asirBoard2) من اللوحة؛ هنا الملفات فقط.
 import { fail } from './http.js';
 import { audit } from './db.js';
+import { toBin } from './backup.js';
 
 const DOC_TYPES = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
@@ -59,6 +60,7 @@ export async function setDocVis(env, req, user, body) {
 
 export async function deleteFile(env, req, user, key) {
   if (!KEY_RE.test(key)) fail(404, 'not_found', 'الملف غير موجود');
+  await toBin(env, key);
   await env.FILES.delete(key);
   await audit(env, req, user.email, 'delete', key.includes('/board/') ? 'board_photos' : 'documents', key);
   return { ok: true };

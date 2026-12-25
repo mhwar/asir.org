@@ -100,6 +100,9 @@ export async function readState(env, user) {
   return out;
 }
 
+/** القيمة المخزّنة كما هي (للاستعادة من نسخة احتياطية) */
+export const readRaw = (env, key) => env.DB.prepare('SELECT value, version FROM app_state WHERE key = ?1').bind(key).first();
+
 export async function writeState(env, user, key, body) {
   const spec = STATE_KEYS[key];
   if (!spec || stateOff(env, key, spec.module)) fail(404, 'unknown_key', 'وحدة غير معروفة');

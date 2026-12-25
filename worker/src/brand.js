@@ -69,6 +69,6 @@ export async function serveBrand(env, slug) {
   return new Response(o.body, { headers: {
     'Content-Type': o.httpMetadata?.contentType || 'application/octet-stream',
     'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:",
-    'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=3600',
+    'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=86400',
   } });
 }
