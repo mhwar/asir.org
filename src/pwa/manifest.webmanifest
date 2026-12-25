@@ -8,7 +8,7 @@
  "display": "standalone",
  "background_color": "#ffffff",
  "theme_color": "#111182",
- "description": "دليل الجمعيات الأهلية في منطقة عسير، والفعاليات والبرامج، والاستشارات، والشراكات.",
+ "description": "دليل الجمعيات الأهلية في منطقة عسير، وأخبار المجلس وقصص الجمعيات.",
  "icons": [
   {
    "src": "/pwa/icon-192.png",

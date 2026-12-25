@@ -50,7 +50,7 @@ export async function submitMessage(env, req, body) {
   else if (sub) details = JSON.stringify({ _k: sub });
   const ih = await ipHash(req);
   const recent = await env.DB.prepare("SELECT COUNT(*) n FROM contact_messages WHERE ip_hash = ?1 AND created_at > strftime('%Y-%m-%dT%H:%M:%SZ','now','-1 hour')").bind(ih).first();
-  if (recent.n >= 5) fail(429, 'rate_limited', 'أرسلت عدة رسائل خلال وقت قصير، حاول بعد قليل');
+  if (recent.n >= 20) fail(429, 'rate_limited', 'وصلتنا رسائل كثيرة من شبكتك خلال ساعة. حاول بعد ساعة، أو راسلنا على info.ase@ccsa.org.sa');
   const r = await env.DB.prepare(
     'INSERT INTO contact_messages (kind, name, org, email, phone, governorate, details, message, ip_hash) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9) RETURNING id'
   ).bind(kind, name, clip(body.org, 160), email, phone, clip(body.governorate, 40), details, message, ih).first();
@@ -70,6 +70,29 @@ export async function listMessages(env, only) {
   ).all();
   const out = results.map((m) => { const d = readDetails(m.details); return { ...m, kind: outKind(m, d), details: d }; });
   return only ? out.filter((m) => only.includes(m.kind)) : out;
+}
+
+/** حق الحذف: يُمحى ما يدل على المرسل ويبقى قيد فارغ. all: كل ما أرسله من الجوال أو البريد نفسه، رسائل وطلبات تحديث */
+const GONE = 'بيانات محذوفة';
+export async function eraseMessage(env, req, user, id, all) {
+  const m = await env.DB.prepare('SELECT id, email, phone FROM contact_messages WHERE id = ?1').bind(id).first();
+  if (!m) fail(404, 'not_found', 'الرسالة غير موجودة');
+  const digits = (p) => String(p || '').replace(/\D/g, '').slice(-9), ph = digits(m.phone), em = String(m.email || '').toLowerCase();
+  const same = (e, p) => (em && String(e || '').toLowerCase() === em) || (ph.length === 9 && digits(p) === ph);
+  let ids = [m.id], reqs = [];
+  if (all && (em || ph.length === 9)) {
+    ids = (await env.DB.prepare('SELECT id, email, phone FROM contact_messages WHERE email IS NOT NULL OR phone IS NOT NULL').all()).results.filter((x) => same(x.email, x.phone)).map((x) => x.id);
+    reqs = (await env.DB.prepare("SELECT id, files FROM update_requests WHERE files LIKE '%\"_by\"%'").all()).results.filter((x) => { try { const b = JSON.parse(x.files)._by || {}; return same(b.email, b.phone); } catch { return false; } }).map((x) => x.id);
+  }
+  const I = JSON.stringify(ids), Q = JSON.stringify(reqs), now = "strftime('%Y-%m-%dT%H:%M:%SZ','now')";
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE contact_messages SET name = ?2, org = NULL, email = NULL, phone = NULL, governorate = NULL, note = NULL, ip_hash = NULL, message = 'حُذفت بيانات المرسل ونص رسالته بناءً على طلبه.',
+      details = CASE WHEN json_valid(details) THEN json_object('_k', json_extract(details, '$._k'), '_gone', 1) ELSE json_object('_gone', 1) END, status = 'archived', updated_at = ${now} WHERE id IN (SELECT value FROM json_each(?1))`).bind(I, GONE),
+    env.DB.prepare(`UPDATE update_requests SET submitter_name = ?2, submitter_role = NULL, note = NULL, files = CASE WHEN json_valid(files) THEN json_remove(files, '$._by') END WHERE id IN (SELECT value FROM json_each(?1))`).bind(Q, GONE),
+    env.DB.prepare(`UPDATE audit_log SET before_json = NULL, after_json = NULL WHERE entity = 'contact_messages' AND entity_id IN (SELECT CAST(value AS TEXT) FROM json_each(?1))`).bind(I),
+  ]);
+  await audit(env, req, user.email, 'erase', 'contact_messages', id, null, { messages: ids.length, requests: reqs.length });
+  return { ok: true, messages: ids, requests: reqs };
 }
 
 export async function updateMessage(env, req, user, id, body) {
