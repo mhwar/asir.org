@@ -96,6 +96,8 @@ if DEPLOY:
         return r.stdout.decode()
     names = {}
     for tag, js in (('app', body), ('pub', pub)):
+        # سفاري قبل 16.4 يرفض الملف كله عند أول lookbehind فتظهر صفحة بيضاء، وesbuild لا يحوّله
+        assert '(?<=' not in js and '(?<!' not in js, 'تعبير lookbehind يعطّل الموقع على آيفون قديم'
         out_js = mini(js).encode(); names[tag] = f'{tag}.{_hash(out_js)}.js'
         open(os.path.join(ASSET_DIR, names[tag]), 'wb').write(out_js)
         print(f'  {names[tag]}  {len(out_js)//1024} KB')

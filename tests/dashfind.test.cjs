@@ -12,7 +12,7 @@ const BASE = process.env.BASE, ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL
     ok((await find(A.lic))[0] === 'as:' + A.n, w + ' رقم الترخيص المطابق أول نتيجة'); await p.keyboard.press('Enter'); await p.waitForSelector('.lfs');
     ok(p.url().endsWith('#/admin/assoc-' + A.id) && !await p.evaluate(() => $('#adrawer').classList.contains('on')), w + ' تفتح ملف الجمعية لا النافذة القديمة');
     await p.goBack(); await p.waitForTimeout(500); ok(/admin\/home/.test(p.url()) && !await p.$('.lfs'), w + ' والرجوع يعيد إلى الصفحة السابقة');
-    for (const [q, t] of [['خبر', 'pg:الأخبار والقصص'], ['الرسائل', 'pg:الرسائل'], ['الروابط', 'pg:الروابط المرسلة'], ['مستخدم', 'pg:المستخدمون'], ['الوثائق', 'pg:الوثائق']]) { const L = await find(q); ok(L.includes(t), w + ` «${q}» يجد الصفحة ` + L.slice(0, 3).join(' | ')); }
+    for (const [q, t] of [['خبر', 'pg:الأخبار والقصص'], ['الرسائل', 'pg:الرسائل'], ['الروابط', 'pg:روابط التحديث'], ['مستخدم', 'pg:المستخدمون'], ['الوثائق', 'pg:الوثائق']]) { const L = await find(q); ok(L.includes(t), w + ` «${q}» يجد الصفحة ` + L.slice(0, 3).join(' | ')); }
     ok((await find('خبر'))[0] === 'pg:الأخبار والقصص', w + ' «خبر» يبدأ بصفحته');
     ok((await find('الرسائل'))[0] === 'pg:الرسائل', w + ' اسم الصفحة يسبق غيره'); await p.keyboard.press('Enter'); await p.waitForTimeout(500); ok(await p.evaluate(() => ADM.mod === 'inbox'), w + ' والصفحة تفتح');
     await find('تحفيظ'); const n = await p.evaluate(() => DB.filter((o) => !o.closed && nz([o.n, o.gov, o.lic, o.grp].join(' ')).includes('تحفيظ')).length); await p.click('.cmdk-o.more'); await p.waitForTimeout(700);

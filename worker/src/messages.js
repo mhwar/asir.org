@@ -9,6 +9,25 @@ const outKind = (m, d) => (d && SUBKINDS.includes(d._k) ? d._k : m.kind);
 const STATUSES = ['new', 'progress', 'done', 'archived'];
 const clip = (v, n) => (v == null ? null : String(v).trim().slice(0, n) || null);
 
+/** تفاصيل النماذج: نصوص وأرقام وقوائم نصوص فقط. الأطول من الحد يُرفض برسالة ولا يُقصّ، فالقصّ يُفسد JSON ويعطّل الصندوق كله */
+function cleanDetails(d) {
+  const one = (v, n) => { const s = String(v).trim(); if (s.length > n) fail(422, 'too_long', `أحد الحقول أطول من ${n} حرف. اختصره ثم أرسل من جديد`); return s; };
+  const out = {};
+  for (const [k, v] of Object.entries(d).slice(0, 30)) {
+    if (k.length > 30 || v == null) continue;
+    if (typeof v === 'number' || typeof v === 'boolean') out[k] = v;
+    else if (Array.isArray(v)) out[k] = v.slice(0, 30).filter((x) => ['string', 'number'].includes(typeof x)).map((x) => one(x, 200));
+    else if (typeof v === 'string') out[k] = one(v, 3000);
+  }
+  return out;
+}
+/** رسالة واحدة تالفة لا تُسقط القائمة: ما قُصّ قبل الإصلاح يُغلق نصه ويُقرأ، وما لا يُقرأ يُعرض بلا تفاصيل */
+function readDetails(s) {
+  if (!s) return null;
+  for (const end of ['', '"}', '"]}', '}', ']}']) { try { const d = JSON.parse(s + end); return d && typeof d === 'object' && !Array.isArray(d) ? d : null; } catch { /* التالي */ } }
+  return null;
+}
+
 async function ipHash(req) {
   const ip = req.headers.get('CF-Connecting-IP') || '0';
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('msg:' + ip));
@@ -27,7 +46,7 @@ export async function submitMessage(env, req, body) {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) fail(422, 'invalid', 'صيغة البريد غير صحيحة');
   if (phone && !/^[0-9+\s-]{9,16}$/.test(phone)) fail(422, 'invalid', 'صيغة الجوال غير صحيحة');
   let details = null;
-  if (body.details && typeof body.details === 'object') details = JSON.stringify(sub ? { ...body.details, _k: sub } : body.details).slice(0, 4000);
+  if (body.details && typeof body.details === 'object') { const d = cleanDetails(body.details); details = JSON.stringify(sub ? { ...d, _k: sub } : d); }
   else if (sub) details = JSON.stringify({ _k: sub });
   const ih = await ipHash(req);
   const recent = await env.DB.prepare("SELECT COUNT(*) n FROM contact_messages WHERE ip_hash = ?1 AND created_at > strftime('%Y-%m-%dT%H:%M:%SZ','now','-1 hour')").bind(ih).first();
@@ -42,14 +61,14 @@ export async function listCommunityRequests(env) {
   const { results } = await env.DB.prepare(
     "SELECT id, kind, name, org, email, phone, governorate, details, message, status, note, created_at, updated_at FROM contact_messages WHERE kind IN ('join','evreg') ORDER BY (status = 'new') DESC, id DESC LIMIT 1000"
   ).all();
-  return results.map((m) => ({ ...m, details: m.details ? JSON.parse(m.details) : null }));
+  return results.map((m) => ({ ...m, details: readDetails(m.details) }));
 }
 
 export async function listMessages(env, only) {
   const { results } = await env.DB.prepare(
     'SELECT id, kind, name, org, email, phone, governorate, details, message, status, assigned_to, note, created_at, updated_at FROM contact_messages ORDER BY (status = \'new\') DESC, id DESC LIMIT 500'
   ).all();
-  const out = results.map((m) => { const d = m.details ? JSON.parse(m.details) : null; return { ...m, kind: outKind(m, d), details: d }; });
+  const out = results.map((m) => { const d = readDetails(m.details); return { ...m, kind: outKind(m, d), details: d }; });
   return only ? out.filter((m) => only.includes(m.kind)) : out;
 }
 
