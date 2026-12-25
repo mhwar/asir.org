@@ -13,7 +13,9 @@ command = "python3 build.py --deploy"
 [assets]
 directory = "./dist/site"
 binding = "ASSETS"
-run_worker_first = true          # كل طلب يمر على التحقق من الدخول أولاً
+# الملف الموجود في dist/site يُقدَّم مباشرة، وكل ما عداه (الصفحات والواجهات والملف الغائب) يصل العامل. فلا تُحسب الملفات من 100 ألف طلب يومي (الخطة المجانية).
+# ترويساتها في dist/site/_headers (يكتبه build.py). لإغلاق الموقع خلف الدخول (SITE_MODE=private) أعدها true لتُحجب هي أيضاً
+run_worker_first = ["/", "/index*", "/fonts/Avenir*"]
 
 [[d1_databases]]
 binding = "DB"
@@ -33,8 +35,11 @@ SITE_MODE = "public"             # الموقع مفتوح للزوار، وال
 ACCESS_TEAM_DOMAIN = ""          # مثال: asir-council.cloudflareaccess.com
 ACCESS_AUD = ""                  # Application Audience (AUD) Tag
 
+[version_metadata]
+binding = "VERSION"              # رقم النشر: بيانات الزائر المحفوظة تُبنى من جديد بعد كل نشر
+
 [triggers]
-crons = ["0 5 * * *"]            # 08:00 بتوقيت الرياض — حساب التنبيهات اليومية
+crons = ["0 5 * * *", "7 5 * * *"]   # 08:00 بتوقيت الرياض: التنبيهات اليومية، ثم 08:07: النسخة الاحتياطية
 
 [observability]
 enabled = true

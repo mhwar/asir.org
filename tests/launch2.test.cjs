@@ -14,7 +14,10 @@ const BASE = process.env.BASE, PUB = process.env.PUB, ok = (c, m) => { console.l
     const env = { EDITION: 'launch', DB: { prepare: st, batch: async (l) => { if (down) throw new Error('quota'); big++; return l.map(() => ({ results: [] })); } } };
     await pc.publicData(env); const n = big; await pc.publicData(env); await pc.publicData(env); ok(big === n && n > 0, 'الزيارة الثانية لا تقرأ البيانات من جديد');
     ver++; await pc.publicData(env); ok(big > n, 'أي تعديل يجدد نسخة الزائر فورًا'); down = true; ok((await pc.publicData(env)).pub, 'عند تعطل القاعدة يبقى الموقع بآخر نسخة');
-    const now = Date.parse('2027-03-01T05:00:00Z'), keys = Array.from({ length: 100 }, (_, i) => `backup/db/${new Date(now - i * 864e5).toISOString().slice(0, 10)}T050000Z-auto.json.gz`), gone = [];
+    { down = false; const R = new Map(), FILES = { get: async (k) => (R.has(k) ? { json: async () => JSON.parse(R.get(k)) } : null), put: async (k, v) => void R.set(k, v) }, iso = async () => (await import(path.join(__dirname, '../worker/src/pubcache.js') + '?i=' + Math.random())).publicData, e2 = { ...env, FILES };
+      big = 0; await (await iso())(e2); const one = big; await (await iso())(e2); ok(one > 0 && big === one, 'عامل جديد يأخذ النسخة المشتركة ولا يقرأ القاعدة'); await (await iso())({ ...e2, VERSION: { id: 'n' } }); ok(big > one, 'والنشر الجديد يبنيها من جديد');
+      down = true; ok((await (await iso())(e2)).pub, 'وعامل جديد يعمل والقاعدة متوقفة'); down = false; }
+    const now = Date.parse('2027-03-01T05:00:00Z'), keys = Array.from({ length: 100 }, (_, i) => `backup/db/${new Date(now - i * 864e5).toISOString().slice(0, 10)}T050000000Z-auto.json`), gone = [];
     await bk.prune({ FILES: { list: async ({ prefix }) => ({ objects: prefix === 'backup/db/' ? keys.map((key) => ({ key })) : [{ key: 'backup/files/x', uploaded: new Date(now - 70 * 864e5) }, { key: 'backup/files/y', uploaded: new Date(now) }] }), delete: async (k) => gone.push(...k) } }, now);
     const left = keys.filter((k) => !gone.includes(k)); ok(left.length >= 19 && left.length <= 23 && left.slice(0, 14).join() === keys.slice(0, 14).join() && gone.includes('backup/files/x') && !gone.includes('backup/files/y'), 'تبقى نسخ أسبوعين ثم أسبوعية حتى 8 أسابيع: ' + left.length); }
 
@@ -23,6 +26,9 @@ const BASE = process.env.BASE, PUB = process.env.PUB, ok = (c, m) => { console.l
   ok(!/أماكن محجوزة|أسماء توضيحية|النموذج توضيحية|للجمعيات الأعضاء|يُفتح الحجز المباشر|احجز استشارة|دخول الجمعيات|سجلاً مكرراً/.test(H) && /<noscript>/.test(H), 'لا نصوص قديمة في مصدر الصفحة');
   { const c = await b.newContext({ javaScriptEnabled: false }), p = await c.newPage(); await p.goto(PUB + '/'); const t = await p.innerText('body'); ok(/تفعيل جافاسكربت/.test(t) && !/احجز|لوحة التحكم/.test(t), 'من عطّل جافاسكربت يجد اسم المجلس ووسيلة تواصل ' + t.replace(/\s+/g, ' ').slice(0, 300)); await c.close(); }
   { const t0 = Date.now(); for (let i = 0; i < 10; i++) await vis('/directory'); console.log('     10 زيارات في ' + (Date.now() - t0) + ' مللي ثانية'); }
+
+  { const r = async (u) => { const x = await rq.get(PUB + u); return [x.status(), x.headers()['cache-control'] || '', x.headers()['x-content-type-options'] || '']; }, js = H.match(/\/assets\/pub\.[0-9a-f]+\.js/)[0], a = await r(js), m = await r('/assets/none.0123456789.js'), i = await r('/plogo/cof.png');
+    ok(a[0] === 200 && /immutable/.test(a[1]) && a[2] === 'nosniff' && i[0] === 200 && /max-age/.test(i[1]) && m[0] === 404 && !/immutable/.test(m[1]), 'ملفات البناء مباشرة بترويساتها، والغائب لا يُحفظ: ' + JSON.stringify([a, i, m])); }
 
   // 3) إضافة جمعية من اللوحة ثم تظهر للزائر
   const A = await adm('/directory'); await A.click('text=أضف جمعية'); await A.waitForSelector('#ff_name_ar'); await A.click('#modal [type=submit]'); ok(await A.getAttribute('#ff_name_ar', 'aria-invalid') === 'true', 'الحقول المطلوبة تُنبّه');
@@ -41,13 +47,13 @@ const BASE = process.env.BASE, PUB = process.env.PUB, ok = (c, m) => { console.l
   const S = await adm('/settings'); await S.waitForSelector('[data-bk=open]'); await S.click('[data-bk=open]'); await S.waitForSelector('[data-bkr=asirDecX]'); await S.click('[data-bkr=asirDecX]'); await S.click('#askd [data-a="1"]');
   for (let i = 0; i < 20 && !(await val('asirDecX')).length; i++) await S.waitForTimeout(300); ok((await val('asirDecX'))[0].t === 'قرار محفوظ', 'قسم القرارات عاد من اللوحة');
   const rs = await J(`/api/backups/${L[0].name}/restore`, 'POST', { key: 'asirDocs' }); ok(rs.j.missing === 0 && (await rq.get(BASE + doc.url)).status() === 200, 'والوثيقة المحذوفة عادت بملفها'); ok((await J('/api/backups')).j.data.filter((x) => x.kind === 'before').length === 2, 'وحُفظ الوضع السابق قبل كل استعادة');
-  ok((await J('/api/files/' + encodeURIComponent('backup/db/' + L[0].name + '.json.gz'))).s === 404 && (await rq.get(PUB + '/files/public/backup/db/' + L[0].name + '.json.gz')).status() === 404 && [401, 403].includes((await rq.get(PUB + '/api/backups')).status()), 'النسخة لا تُفتح من أي مسار آخر');
-  { const D = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-')), gz = path.join(D, 'b.json.gz'); fs.writeFileSync(gz, await (await rq.get(BASE + '/api/backups/' + L[0].name)).body()); const raw = require('zlib').gunzipSync(fs.readFileSync(gz)).toString(); ok(!/session_key|push_vapid|preview_code/.test(raw), 'لا مفاتيح دخول في الملف');
-    const py = `import sqlite3,glob,sys,json,gzip
+  ok((await J('/api/files/' + encodeURIComponent('backup/db/' + L[0].name + '.json'))).s === 404 && (await rq.get(PUB + '/files/public/backup/db/' + L[0].name + '.json')).status() === 404 && [401, 403].includes((await rq.get(PUB + '/api/backups')).status()), 'النسخة لا تُفتح من أي مسار آخر');
+  { const D = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-')), gz = path.join(D, 'b.json'); fs.writeFileSync(gz, await (await rq.get(BASE + '/api/backups/' + L[0].name)).body()); const raw = fs.readFileSync(gz, 'utf8'); ok(!/session_key|push_vapid|preview_code/.test(raw), 'لا مفاتيح دخول في الملف');
+    const py = `import sqlite3,glob,sys,json
 c=sqlite3.connect(':memory:')
 for f in sorted(glob.glob(sys.argv[1]+'/migrations/*.sql')): c.executescript(open(f,encoding='utf8').read())
 c.commit(); c.execute('PRAGMA foreign_keys=ON'); c.executescript('BEGIN;'+open(sys.argv[2],encoding='utf8').read()+'COMMIT;')
-b=json.load(gzip.open(sys.argv[3],'rt',encoding='utf8'))
+b=json.load(open(sys.argv[3],encoding='utf8'))
 print(all(c.execute('select count(*) from "%s"'%t).fetchone()[0]>=len(d['rows']) for t,d in b['tables'].items()), len(c.execute('PRAGMA foreign_key_check').fetchall()), c.execute("select count(*) from associations").fetchone()[0], c.execute("select value from app_state where key='asirDecX'").fetchone()[0])`;
     const R = path.join(__dirname, '..'); execFileSync('python3', [path.join(R, 'tools/restore_backup.py'), gz, path.join(D, 'r.sql')]); const o = execFileSync('python3', ['-c', py, R, path.join(D, 'r.sql'), gz]).toString(); ok(/^True 0 540 /.test(o) && /قرار محفوظ/.test(o), 'الاستعادة الكاملة في قاعدة جديدة تطابق الأصل: ' + o.trim().slice(0, 60)); fs.rmSync(D, { recursive: true }); }
 

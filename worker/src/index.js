@@ -586,7 +586,11 @@ export default {
   // Cron يومي (wrangler.toml → [triggers]): يحسب التنبيهات ويخزّنها
   async scheduled(event, env, ctx) {
     const run = (n, f) => f().catch((e) => console.error(n, e));
-    ctx.waitUntil((async () => { await run('alerts', () => al.computeAlerts(ed.labEnv(env))); await run('backup', () => bk.daily(env)); await run('push', () => push.morning(env)); })());
+    const only = event.cron === '7 5 * * *' ? 'backup' : event.cron === '0 5 * * *' ? 'alerts' : ''; // موعدان: لكل واحد نصيبه من المعالج
+    ctx.waitUntil((async () => {
+      if (only !== 'backup') { await run('alerts', () => al.computeAlerts(ed.labEnv(env))); await run('push', () => push.morning(env)); }
+      if (only !== 'alerts') await run('backup', () => bk.daily(env));
+    })());
   },
   async fetch(req, env, ctx) {
     const url = new URL(req.url), lab = ed.labEnv(env);

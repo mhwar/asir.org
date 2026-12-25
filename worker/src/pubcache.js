@@ -5,20 +5,34 @@ import { pagePayload } from './db.js';
 import { readState } from './state.js';
 import { isLaunch } from './edition.js';
 
-const TTL = 5 * 60_000; // حد أعلى لما قد يتغير بلا سجل (تعديل مباشر في القاعدة)
+const TTL = 60 * 60_000; // حد أعلى لما قد يتغير بلا سجل (تعديل مباشر في القاعدة)
 const mem = new Map();
 
+// ثلاث طبقات: ذاكرة العامل، ثم ملف مشترك في R2 بين كل العمال، ثم القاعدة. الخطة المجانية تقف عند 5 ملايين صف في اليوم،
+// والبناء من القاعدة يقرأ آلاف الصفوف، فلا يحدث إلا بعد تعديل أو نشر أو مرور ساعة.
+async function stored(env, k) {
+  try { const o = env.FILES && await env.FILES.get(`cache/public-${k}.json`); return o ? { ...(await o.json()), js: {} } : null; } catch { return null; }
+}
 export async function publicData(env) {
-  const k = isLaunch(env) ? 'launch' : 'lab', hit = mem.get(k);
-  let v;
-  try { v = (await env.DB.prepare("SELECT coalesce((SELECT max(id) FROM audit_log), 0) || ':' || coalesce((SELECT sum(version) FROM app_state), 0) AS v").first()).v; } catch (e) { if (hit) return hit; throw e; }
-  if (hit && hit.v === v && Date.now() - hit.at < TTL) return hit;
+  const k = isLaunch(env) ? 'launch' : 'lab', ver = (env.VERSION && env.VERSION.id) || '', hit = mem.get(k);
+  const fresh = (d, v) => d && d.v === v && d.ver === ver && Date.now() - d.at < TTL;
   try {
-    const [{ pub }, state] = await Promise.all([pagePayload(env), readState(env, null)]);
-    const d = { v, at: Date.now(), pub, state, js: {} };
+    const { v } = await env.DB.prepare("SELECT coalesce((SELECT max(id) FROM audit_log), 0) || ':' || coalesce((SELECT sum(version) FROM app_state), 0) AS v").first();
+    if (fresh(hit, v)) return hit;
+    let d = await stored(env, k);
+    if (!fresh(d, v)) {
+      const [{ pub }, state] = await Promise.all([pagePayload(env), readState(env, null)]);
+      d = { v, ver, at: Date.now(), pub, state };
+      if (env.FILES) await env.FILES.put(`cache/public-${k}.json`, JSON.stringify(d), { httpMetadata: { contentType: 'application/json' } }).catch((e) => console.error('pubcache', e));
+      d.js = {};
+    }
     mem.set(k, d);
     return d;
-  } catch (e) { if (hit) return hit; throw e; }
+  } catch (e) { // القاعدة متوقفة أو بلغت حدها اليومي: آخر نسخة محفوظة
+    const d = hit || await stored(env, k);
+    if (d) return d;
+    throw e;
+  }
 }
 
 // ─── نصوص المنصة السابقة في صفحة الزائر ───

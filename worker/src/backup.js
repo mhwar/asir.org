@@ -1,5 +1,5 @@
 // نسخة احتياطية يومية من قاعدة البيانات إلى R2 (المهمة اليومية)، واستعادة قسم واحد من اللوحة، وسلة للملفات المحذوفة.
-// ملف مضغوط واحد: { v, at, tables: { الجدول: { cols, rows } } }. الاستعادة الكاملة: tools/restore_backup.py ثم docs/RECOVERY.md
+// ملف JSON واحد: { v, at, tables: { الجدول: { cols, rows } } }. الاستعادة الكاملة: tools/restore_backup.py ثم docs/RECOVERY.md
 import { fail } from './http.js';
 import { audit } from './db.js';
 import { readRaw, writeState } from './state.js';
@@ -27,13 +27,13 @@ export async function backup(env, kind = 'auto') {
     const cols = L.length ? Object.keys(L[0]) : [];
     tables[t] = { cols, rows: L.map((r) => cols.map((c) => r[c])) }; rows += L.length;
   }
-  const gz = await new Response(new Blob([JSON.stringify({ v: 1, at, tables })]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+  // بلا ضغط: الخطة المجانية تعطي المهمة 10 مللي ثانية من المعالج، والضغط وحده يستهلكها. الملف مئات الكيلوبايتات
+  const body = new TextEncoder().encode(JSON.stringify({ v: 1, at, tables }));
   const name = `${at.slice(0, 23).replace(/[:.]/g, '')}Z-${kind}`;
-  await env.FILES.put(DIR + name + '.json.gz', gz, { httpMetadata: { contentType: 'application/gzip' }, customMetadata: { rows: String(rows), associations: String(tables.associations ? tables.associations.rows.length : 0) } });
-  // لا يُعدّ ناجحاً حتى يُقرأ من جديد ويُطابق
-  const back = await load(env, name);
-  if (Object.values(back.tables).reduce((s, x) => s + x.rows.length, 0) !== rows) throw new Error('backup verify failed: ' + name);
-  return { name, rows, size: gz.byteLength };
+  // R2 يرفض الملف إن لم تطابق بصمته ما أُرسل
+  const o = await env.FILES.put(DIR + name + '.json', body, { md5: await crypto.subtle.digest('MD5', body), httpMetadata: { contentType: 'application/json' }, customMetadata: { rows: String(rows), associations: String(tables.associations ? tables.associations.rows.length : 0) } });
+  if (!o || o.size !== body.byteLength) throw new Error('backup verify failed: ' + name);
+  return { name, rows, size: body.byteLength };
 }
 
 async function files(env, prefix) {
@@ -61,22 +61,22 @@ export async function daily(env) {
 
 export async function list(env) {
   const L = (await files(env, DIR)).sort((a, b) => (a.key < b.key ? 1 : -1));
-  return L.map((o) => { const name = o.key.slice(DIR.length, -8), m = o.customMetadata || {}; return { name, at: `${name.slice(0, 13)}:${name.slice(13, 15)}:${name.slice(15, 17)}Z`, kind: name.split('-').pop(), size: o.size, rows: Number(m.rows) || 0, associations: Number(m.associations) || 0 }; });
+  return L.map((o) => { const name = o.key.slice(DIR.length, -5), m = o.customMetadata || {}; return { name, at: `${name.slice(0, 13)}:${name.slice(13, 15)}:${name.slice(15, 17)}Z`, kind: name.split('-').pop(), size: o.size, rows: Number(m.rows) || 0, associations: Number(m.associations) || 0 }; });
 }
 async function object(env, name) {
   if (!NAME.test(name)) fail(404, 'not_found', 'النسخة غير موجودة');
-  const o = await env.FILES.get(DIR + name + '.json.gz'); if (!o) fail(404, 'not_found', 'النسخة غير موجودة');
+  const o = await env.FILES.get(DIR + name + '.json'); if (!o) fail(404, 'not_found', 'النسخة غير موجودة');
   return o;
 }
 async function load(env, name) {
-  return JSON.parse(await new Response((await object(env, name)).body.pipeThrough(new DecompressionStream('gzip'))).text());
+  return (await object(env, name)).json();
 }
 const states = (b) => { const t = b.tables.app_state || { cols: [], rows: [] }; return t.rows.map((r) => Object.fromEntries(t.cols.map((c, i) => [c, r[i]]))); };
 
 export async function download(env, req, user, name) {
   const o = await object(env, name);
   await audit(env, req, user.email, 'export', 'backup', name, null, { personal: true });
-  return new Response(o.body, { headers: { 'Content-Type': 'application/gzip', 'Content-Disposition': `attachment; filename="asir-${name}.json.gz"`, 'Cache-Control': 'no-store' } });
+  return new Response(o.body, { headers: { 'Content-Type': 'application/json', 'Content-Disposition': `attachment; filename="asir-${name}.json"`, 'Cache-Control': 'no-store' } });
 }
 /** أقسام النسخة التي تختلف عن الموجود الآن */
 export async function sections(env, name) {

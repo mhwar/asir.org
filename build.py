@@ -115,4 +115,8 @@ if DEPLOY:  # صور الأخبار تُخدم ملفات ثابتة من /news/
     import shutil
     for d in ('news', 'art', 'plogo', 'alogo', 'brand-kit', 'pwa', 'fonts'):  # ملفات ثابتة: صور الأخبار وشعارات مستخرجة من تقرير الدورة الأولى
         shutil.copytree(P('src', d), P('dist', 'site', d), dirs_exist_ok=True)
+    # ترويسات ما يُقدَّم مباشرة دون العامل (run_worker_first في wrangler.toml). مطابقة لـ SECURITY_HEADERS في http.js
+    sec = '\n'.join('  ' + h for h in ('X-Content-Type-Options: nosniff', 'X-Frame-Options: SAMEORIGIN', "Content-Security-Policy: frame-ancestors 'self'", 'Referrer-Policy: strict-origin-when-cross-origin', 'Strict-Transport-Security: max-age=31536000; includeSubDomains'))
+    year, day = 'public, max-age=31536000, immutable', 'public, max-age=86400'
+    open(P('dist', 'site', '_headers'), 'w', encoding='utf8').write('\n'.join(f'{u}\n{sec}\n  Cache-Control: {c}' for u, c in (('/assets/*', year), ('/fonts/ibm-*', year), ('/plogo/*', day), ('/alogo/*', day), ('/art/*', day), ('/pwa/*', day), ('/news/*.webp', day))) + '\n')
 print(('خط الهوية Avenir Arabic مفعّل · ' if HAS_AV else 'خط الهوية غير موجود بعد (src/fonts) · IBM Plex احتياطي · ') + f'{len(src)//1024} KB  ->  {out}  (data: {"injected at runtime from D1" if DEPLOY else os.path.basename(internal_path)})')
