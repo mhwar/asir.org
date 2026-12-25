@@ -43,6 +43,12 @@ export function errorResponse(err) {
   return json({ error: { code: 'internal', message: 'حدث خطأ غير متوقع' } }, 500);
 }
 
+/** للزائر عند عطل غير متوقع: لا تعتمد على قاعدة البيانات ولا على ملفات الموقع */
+export const sorryPage = () => new Response(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>الموقع غير متاح مؤقتًا</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090951;color:#fff;font:18px/1.9 system-ui,"Segoe UI",Tahoma,sans-serif}main{max-width:520px;padding:32px}h1{font-size:28px;margin:0 0 12px}a{color:#BFD0FF}.b{display:inline-block;margin-top:18px;padding:12px 26px;border-radius:12px;background:#fff;color:#090951;text-decoration:none;font-weight:700}</style>
+<main><h1>الموقع غير متاح مؤقتًا</h1><p>نعتذر منك. حاول بعد دقائق، وإن كان أمرك عاجلًا فراسلنا على <a href="mailto:info.ase@ccsa.org.sa" dir="ltr">info.ase@ccsa.org.sa</a></p><a class="b" href="">أعد المحاولة</a><p>مجلس الجمعيات الأهلية بمنطقة عسير</p></main></html>`,
+  { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '120', ...SECURITY_HEADERS } });
+
 export async function readJson(req, maxBytes = 64 * 1024) {
   const len = Number(req.headers.get('Content-Length') || 0);
   if (len > maxBytes) fail(413, 'payload_too_large', 'حجم الطلب أكبر من المسموح');

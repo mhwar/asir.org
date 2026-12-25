@@ -3,7 +3,7 @@
 // Phase 1 (SITE_MODE=private): every request requires an allowed user.
 // Phase 2 (SITE_MODE=public): the site and /api/public/* open to everyone; the
 // dashboard data and /api/* stay behind login.
-import { json, errorResponse, fail, readJson, withHeaders } from './http.js';
+import { json, errorResponse, fail, readJson, withHeaders, sorryPage, HttpError } from './http.js';
 import * as keys from './keys.js';
 import { requireUser, requirePerm, can, authMode, previewLogin, previewLogoutCookie } from './auth.js';
 import * as db from './db.js';
@@ -38,6 +38,12 @@ function assetCache(url, env) {
   return { 'Cache-Control': `${env.SITE_MODE === 'public' ? 'public' : 'private'}, max-age=31536000, immutable` };
 }
 
+/** الحفظ الطويل للملف الموجود فقط: خطأ مؤقت في ملف الخط لا يُحفظ في جهاز الزائر سنة */
+function withAsset(res, url, env) {
+  const c = assetCache(url, env);
+  return withHeaders(res, c['Cache-Control'] && !res.ok && res.status !== 304 ? { 'Cache-Control': 'no-store' } : c);
+}
+
 // خط الهوية (Monotype، مرخّص للمجلس) لا يُرفع صريحاً للمستودع العام: الملفان مشفّران AES-GCM داخل الـ Worker
 // والمفتاح في D1 (site_assets، path = 'key:fonts'). يمكن أيضاً وضع الملف صريحاً في site_assets بمساره.
 import encMedium from '../enc/AvenirArabic-Medium.woff2.enc';
@@ -61,7 +67,7 @@ async function serveSiteAsset(req, env, url) {
   const hit = env.SITE_MODE === 'public' && await cache.match(ck).catch(() => null);
   if (hit) return hit;
   const a = await siteAsset(env, url.pathname).catch(() => null);
-  if (!a) return withHeaders(await env.ASSETS.fetch(req), assetCache(url, env));
+  if (!a) return withAsset(await env.ASSETS.fetch(req), url, env);
   const res = withHeaders(new Response(a.body, { headers: { 'Content-Type': a.mime, ETag: `"${a.tag}"`,
     'Cache-Control': `${env.SITE_MODE === 'public' ? 'public' : 'private'}, max-age=31536000, immutable` } }));
   if (env.SITE_MODE === 'public') await cache.put(ck, res.clone()).catch(() => {});
@@ -491,9 +497,10 @@ async function api(req, env, url, site = env) {
 
   // update links & requests (module: updates)
   if (path === '/api/update-links') {
-    if (m === 'GET') { requirePerm(user, 'updates'); return json({ data: await rq.listLinks(env, url.searchParams) }); }
+    if (m === 'GET') { requirePerm(user, 'updates'); return json({ data: await rq.listLinks(env, url.searchParams, url.searchParams.get('latest') === '1') }); }
     if (m === 'POST') { requirePerm(user, 'updates', 'write'); return json(await rq.createLinks(env, req, user, await readJson(req)), 201); }
   }
+  if (path === '/api/update-links/sent' && m === 'POST') { requirePerm(user, 'updates', 'write'); await rq.sentLinks(env, req, user, await readJson(req)); return json({ ok: true }); }
   if (path === '/api/update-links/show' && m === 'POST') { requirePerm(user, 'updates', 'write'); return json(await rq.showLinks(env, req, user, await readJson(req))); }
   const lr = path.match(/^\/api\/update-links\/(\d+)\/reminded$/);
   if (lr && m === 'POST') { requirePerm(user, 'updates', 'write'); await rq.remindedLink(env, req, user, idFrom(lr[1])); return json({ ok: true }); }
@@ -564,7 +571,7 @@ export default {
       const bm = url.pathname.match(/^\/brand\/([a-z0-9-]+)$/);
       if (bm) return withHeaders(await serveBrand(env, bm[1]));
       // شعار المجلس عام (حزمة الهوية): يُعرض في صفحة رمز الدخول قبل أي تحقق
-      if (url.pathname === '/brand-kit/asir-council-logo-navy.svg') return withHeaders(await env.ASSETS.fetch(req), assetCache(url, env));
+      if (url.pathname === '/brand-kit/asir-council-logo-navy.svg') return withAsset(await env.ASSETS.fetch(req), url, env);
       const lg = url.pathname.match(/^\/u-logo\/(\d+)$/);
       if (lg) { const k = await rq.logoKey(env, Number(lg[1])); if (!k) return json({ error: { code: 'not_found' } }, 404); return withHeaders(await rq.serveFile(env, k)); }
       if (url.pathname.startsWith('/files/public/')) { const r = await dc.servePublic(env, decodeURIComponent(url.pathname.slice(7)), url.searchParams.has('dl')); if (r) return withHeaders(r); return json({ error: { code: 'not_found' } }, 404); }
@@ -599,7 +606,7 @@ export default {
           const file = await env.ASSETS.fetch(req);
           // عنوان خاطئ أو قديم كُتب في المتصفح: صفحة «غير موجودة» بقائمة الموقع، لا شاشة بيضاء. الملفات والبرامج تأخذ 404 كما هي
           const typed = file.status === 404 && ed.isLaunch(env) && req.method === 'GET' && !/\.\w+$/.test(url.pathname) && /text\/html/.test(req.headers.get('Accept') || '');
-          if (!typed) return withHeaders(file, assetCache(url, env));
+          if (!typed) return withAsset(file, url, env);
           const sec = SECTIONS[url.pathname.replace(/\/$/, '')];
           return sec ? Response.redirect(`${url.origin}${sec}`, 302) : await servePage(req, env, await requireUser(req, env).catch(() => null), { none: true });
         }
@@ -611,15 +618,17 @@ export default {
       // private mode: nothing is served without an allowed user — except build files for holders of a valid link (/u/ و/d/)
       if ((SITE_ASSET.test(url.pathname) || /^\/assets\/[\w.-]+$/.test(url.pathname)) && (await rq.assetPassOk(env, req))) {
         if (SITE_ASSET.test(url.pathname)) return await serveSiteAsset(req, env, url);
-        return withHeaders(await env.ASSETS.fetch(req), assetCache(url, env));
+        return withAsset(await env.ASSETS.fetch(req), url, env);
       }
       let user;
       try { user = await requireUser(req, env); } catch (e) { return await deniedPage(e, env); }
       if (SITE_ASSET.test(url.pathname)) return await serveSiteAsset(req, env, url);
-      if (!isPage) return withHeaders(await env.ASSETS.fetch(req), assetCache(url, env));
+      if (!isPage) return withAsset(await env.ASSETS.fetch(req), url, env);
       await noteLogin(req, env, user);
       return await servePage(req, env, user, match);
     } catch (err) {
+      // صفحة تعذّر عرضها (قاعدة البيانات مثلًا): اعتذار مفهوم بدل سطر JSON
+      if (ed.isLaunch(env) && !(err instanceof HttpError) && req.method === 'GET' && !url.pathname.startsWith('/api/') && /text\/html/.test(req.headers.get('Accept') || '')) { console.error(err); return sorryPage(); }
       return errorResponse(err);
     }
   },

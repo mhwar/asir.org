@@ -177,24 +177,24 @@ export async function createLinks(env, req, user, body) {
   if (ids.length > 600) fail(422, 'invalid', 'الحد الأقصى 600 رابط في المرة');
   const days = Math.min(Math.max(Number(body.days) || 30, 1), 90);
   const origin = new URL(req.url).origin;
-  const rows = [];
-  const stmts = [];
+  const rows = [], ins = [];
   const { results: names } = await env.DB.prepare(
     `SELECT a.id, a.name_ar AS name, a.license_no AS lic, g.name_ar AS gov FROM associations a JOIN governorates g ON g.id = a.governorate_id
-      WHERE a.deleted_at IS NULL AND a.id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
+      WHERE a.deleted_at IS NULL AND a.id IN (SELECT value FROM json_each(?1))`).bind(JSON.stringify(ids)).all();
   const withPin = body.pin !== false, now = new Date(), at = now.toISOString(), until = new Date(now.getTime() + days * 864e5).toISOString().slice(0, 19) + 'Z';
   const tokens = await linkTokens(env, names.map((a) => ({ association_id: a.id, created_at: at })));
   for (const [i, a] of names.entries()) {
     const token = tokens[i];
     const pin = withPin ? String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000) : null;
-    stmts.push(env.DB.prepare(
-      `INSERT INTO update_links (association_id, token_hash, pin_hash, created_by, created_at, expires_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)`
-    ).bind(a.id, await sha256(token), pin ? await sha256(token + ':' + pin) : null, user.email, at, until));
+    ins.push([a.id, await sha256(token), pin ? await sha256(token + ':' + pin) : null]);
     rows.push({ association_id: a.id, name: a.name, lic: a.lic, gov: a.gov, url: `${origin}/u/${token}`, pin, expires: until });
   }
+  // جملتان في عملية واحدة مهما كان العدد (حد D1 مئة متغير): لا تُلغى روابط قديمة إلا وقد أُنشئت الجديدة
+  const stmts = [env.DB.prepare(`INSERT INTO update_links (association_id, token_hash, pin_hash, created_by, created_at, expires_at)
+    SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'), ?2, ?3, ?4 FROM json_each(?1)`).bind(JSON.stringify(ins), user.email, at, until)];
   if (body.replace !== false) // one active link per association: revoke older ones
-    stmts.unshift(env.DB.prepare(`UPDATE update_links SET revoked_at = ${NOW} WHERE revoked_at IS NULL AND association_id IN (${names.map(() => '?').join(',')})`).bind(...names.map((a) => a.id)));
-  for (let i = 0; i < stmts.length; i += 90) await env.DB.batch(stmts.slice(i, i + 90));
+    stmts.unshift(env.DB.prepare(`UPDATE update_links SET revoked_at = ${NOW} WHERE revoked_at IS NULL AND association_id IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`).bind(JSON.stringify(ins)));
+  await env.DB.batch(stmts);
   await audit(env, req, user.email, 'create', 'update_links', null, null, { count: rows.length, days });
   return { days, links: rows };
 }
@@ -218,21 +218,28 @@ export async function remindedLink(env, req, user, id) {
   if (!await env.DB.prepare('SELECT id FROM update_links WHERE id = ?1').bind(id).first()) fail(404, 'not_found', 'الرابط غير موجود');
   await audit(env, req, user.email, 'remind', 'update_links', id);
 }
+/** فُتحت رسالة الرابط أو نُسخت أول مرة: يميّز ما أُرسل فعلًا مما أُنشئ فقط، ويراه الفريق كله */
+export async function sentLinks(env, req, user, body) {
+  const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 600);
+  if (!ids.length) fail(422, 'invalid', 'اختر رابطًا واحدًا على الأقل');
+  await env.DB.prepare(`INSERT INTO audit_log (actor_email, action, entity, entity_id, ip) SELECT ?2, 'send', 'update_links', id, ?3 FROM update_links WHERE id IN (SELECT value FROM json_each(?1))`)
+    .bind(JSON.stringify(ids), user.email, req.headers.get('CF-Connecting-IP') || '').run();
+}
 export async function openedLink(env, link) {
   await env.DB.prepare(`UPDATE update_links SET opens = opens + 1, last_opened_at = ${NOW} WHERE id = ?1`).bind(link.id).run();
 }
 
-export async function listLinks(env, params) {
+export async function listLinks(env, params, latest = false) {
   const id = Number(params.get('association_id')) || null;
   const { results } = await env.DB.prepare(
     `SELECT l.id, l.association_id, a.name_ar AS name, l.created_by, l.created_at, l.expires_at, l.revoked_at, l.last_opened_at, l.opens, l.submissions, (l.pin_hash IS NOT NULL) AS has_pin,
             CASE WHEN l.revoked_at IS NOT NULL THEN 'revoked' WHEN l.expires_at < ${NOW} THEN 'expired' ELSE 'active' END AS state
        FROM update_links l JOIN associations a ON a.id = l.association_id
-      ${id ? 'WHERE l.association_id = ?1' : ''} ORDER BY l.id DESC LIMIT 1000`).bind(...(id ? [id] : [])).all();
-  const { results: rem } = await env.DB.prepare("SELECT entity_id AS id, max(at) AS at FROM audit_log WHERE entity = 'update_links' AND action = 'remind' GROUP BY entity_id").all();
-  const R = new Map(rem.map((r) => [Number(r.id), r.at]));
+      ${id ? 'WHERE l.association_id = ?1' : latest ? 'WHERE l.id IN (SELECT max(id) FROM update_links GROUP BY association_id)' : ''} ORDER BY l.id DESC LIMIT ${latest && !id ? 5000 : 1000}`).bind(...(id ? [id] : [])).all();
+  const { results: rem } = await env.DB.prepare("SELECT entity_id AS id, action, max(at) AS at FROM audit_log WHERE entity = 'update_links' AND action IN ('remind', 'send') GROUP BY entity_id, action").all();
+  const on = (a) => new Map(rem.filter((r) => r.action === a).map((r) => [Number(r.id), r.at])), R = on('remind'), S = on('send');
   // can_show: رابط بلا رمز أُنشئ بالاشتقاق، فيمكن إرساله من جديد
-  return results.map((r) => ({ ...r, reminded_at: R.get(r.id) || null, can_show: r.state === 'active' && !r.has_pin && r.created_at.includes('.') }));
+  return results.map((r) => ({ ...r, reminded_at: R.get(r.id) || null, sent_at: S.get(r.id) || null, can_show: r.state === 'active' && !r.has_pin && r.created_at.includes('.') }));
 }
 
 export async function revokeLink(env, req, user, id) {
