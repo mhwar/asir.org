@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tests: [dupnames urgent launch2 updatelink dashfind, council2 govlink wrongurl, visitorcss]
+        tests: [dupnames urgent launch2 updatelink dashfind, launch3 council2 govlink wrongurl, visitorcss]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

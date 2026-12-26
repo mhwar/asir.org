@@ -2,7 +2,7 @@
 # الفحوص الأساسية على قاعدة تُبنى من الترحيلات والبيانات المنشورة في المستودع (بلا أي بيانات خاصة).
 # يحتاج python3 build.py --deploy قبله.  bash tests/ci.sh [اسم اختبار…]
 cd "$(dirname "$0")/.." || exit 1
-T=("$@"); [ ${#T[@]} = 0 ] && T=(dupnames urgent launch2 updatelink dashfind council2 govlink wrongurl visitorcss)
+T=("$@"); [ ${#T[@]} = 0 ] && T=(dupnames urgent launch2 launch3 updatelink dashfind council2 govlink wrongurl visitorcss)
 W=$(mktemp -d); C=.ci-wrangler.toml; bad=0; P=8931
 export NODE_PATH=${NODE_PATH:-$PWD/node_modules} WRANGLER_SEND_METRICS=false CI=1
 clean() { [ -n "$A" ] && kill -- -$A 2>/dev/null; [ -n "$B" ] && kill -- -$B 2>/dev/null; A=; B=; }

@@ -3,6 +3,7 @@ import { fail } from './http.js';
 import { audit, updateAssociation, getAssociation, dataIssues, resolveFlags, FLAG_KINDS } from './db.js';
 import { UFIELDS, checkGovs, pageCols } from './requests.js';
 import { stamp, itemsOfCols } from './essentials.js';
+import { canReveal, maskContacts, dropMasked } from './privacy.js';
 
 const NOW = "strftime('%Y-%m-%dT%H:%M:%SZ','now')";
 const PROFILE = { short: 'short_name', about: 'about', web: 'website', social: 'social', ben: 'beneficiaries', progs: 'programs', staff: 'staff_count', vols: 'volunteers_count', volHours: 'vol_hours', phone: 'phone_official', address: 'address', postal: 'postal_code', pobox: 'po_box', donate: 'donate_url', volOpps: 'vol_opps', volYear: 'vol_year', benef: 'beneficiaries_count', assembly: 'last_assembly_on', finYear: 'fin_year', revBand: 'revenue_band',
@@ -26,7 +27,7 @@ function board(list) {
   return out.length ? JSON.stringify(out) : null;
 }
 
-export async function getFull(env, req, user, id, { logReveal = true } = {}) {
+export async function getFull(env, user, id) {
   const a = await getAssociation(env, id);
   const [p, c] = await env.DB.batch([
     env.DB.prepare('SELECT * FROM association_profiles WHERE association_id = ?1').bind(id),
@@ -47,9 +48,8 @@ export async function getFull(env, req, user, id, { logReveal = true } = {}) {
   const { results: notes } = await env.DB.prepare('SELECT id, field, kind, text, visible, status, created_by, created_at, resolved_by, resolved_at FROM association_notes WHERE association_id = ?1 ORDER BY status, id DESC').bind(id).all();
   const { results: log } = await env.DB.prepare('SELECT id, channel, outcome, summary, next_on, created_by, created_at FROM association_contact_log WHERE association_id = ?1 ORDER BY id DESC LIMIT 100').bind(id).all();
   const checks = dataIssues(a, ct);
-  if (logReveal) await audit(env, req, user.email, 'reveal', 'association_contacts', id);
   const ncnp = pr.ncnp_id ? { id: pr.ncnp_id, score: pr.gov_score, year: pr.gov_score_year, cls: pr.ncnp_class, sub: pr.ncnp_subclass, synced: pr.ncnp_synced_at, fax: pr.fax, pending: pr.ncnp_pending ? JSON.parse(pr.ncnp_pending) : [] } : null;
-  return { association: a, profile, contacts, notes, checks, log, ncnp };
+  return { association: a, profile, contacts: (await canReveal(env, user)) ? contacts : maskContacts(contacts), notes, checks, log, ncnp };
 }
 
 export async function saveFull(env, req, user, id, body) {
@@ -100,6 +100,7 @@ export async function saveFull(env, req, user, id, body) {
     await audit(env, req, user.email, 'verify', 'association_profiles', id, null, { keys: all, src });
     changed.push('verified_json');
   }
+  if (body.contacts) body.contacts = dropMasked(body.contacts);
   if (body.contacts && Object.keys(body.contacts).length) {
     const vals = {};
     for (const [k, v] of Object.entries(body.contacts)) {
@@ -196,6 +197,15 @@ export async function addLog(env, req, user, id, body) {
     .bind(id, channel, outcome, summary, next, user.email).first();
   await audit(env, req, user.email, 'create', 'association_contact_log', r.id, null, { association_id: id, channel, outcome });
   return { data: r };
+}
+// تذكير ترخيص فُتحت رسالته من قائمة الإرسال: سطر في سجل الجمعية يراه الفريق كله، مرة واحدة في اليوم
+export const LIC_REM = 'تذكير بتجديد الترخيص';
+export async function licReminder(env, req, user, id) {
+  await getAssociation(env, id);
+  const r = await env.DB.prepare(`INSERT INTO association_contact_log (association_id, channel, outcome, summary, created_by)
+    SELECT ?1, 'whatsapp', 'no_answer', ?2, ?3 WHERE NOT EXISTS (SELECT 1 FROM association_contact_log WHERE association_id = ?1 AND summary = ?2 AND created_at > strftime('%Y-%m-%dT%H:%M:%SZ','now','-1 day')) RETURNING id`).bind(id, LIC_REM, user.email).first();
+  if (r) await audit(env, req, user.email, 'remind', 'associations', id, null, null);
+  return { ok: true };
 }
 export async function delLog(env, req, user, id, logId) {
   const r = await env.DB.prepare('DELETE FROM association_contact_log WHERE id = ?1 AND association_id = ?2 RETURNING id').bind(logId, id).first();

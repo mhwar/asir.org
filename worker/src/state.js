@@ -1,6 +1,7 @@
 // Shared team state per dashboard module, stored as versioned JSON documents.
 import { fail } from './http.js';
 import { can } from './auth.js';
+import { canReveal, maskMail, maskTel, maskName } from './privacy.js';
 import { isLaunch, stateOff } from './edition.js';
 
 // key -> { module: permission module, public: shown on the public site }
@@ -34,6 +35,9 @@ function partnersPublic(v) {
   const F = ['id', 'n', 'ty', 'sec', 'st', 'term', 'show', 'lg', 'wh', 'dt'];
   return (Array.isArray(v) ? v : []).map((x) => (x.show && !x.del ? Object.fromEntries(F.filter((k) => x[k] !== undefined).map((k) => [k, x[k]])) : { id: x.id, del: 1 }));
 }
+
+// من يطّلع على الشراكات ولا يحررها ولا يُسمح له بإظهار بيانات الأشخاص: ممثل الشريك محجوب
+const partnersMasked = (v) => (Array.isArray(v) ? v : []).map((x) => (x.cont ? { ...x, cont: { ...x.cont, n: maskName(x.cont.n), mobile: maskTel(x.cont.mobile), email: maskMail(x.cont.email) } } : x));
 
 /** في الإطلاق: وحدات باب «المجلس» تتبع صلاحيته في جدول الأدوار */
 export const viaBoard = (env, user, access) => isLaunch(env) && can(user, 'board', access);
@@ -83,7 +87,7 @@ export const offKeys = (env) => Object.keys(STATE_KEYS).filter((k) => stateOff(e
 
 export async function readState(env, user) {
   const { results } = await env.DB.prepare('SELECT key, value, version, updated_by, updated_at FROM app_state').all();
-  const out = {};
+  const out = {}; let see = null;
   for (const r of results) {
     const spec = STATE_KEYS[r.key];
     if (!spec || stateOff(env, r.key, spec.module)) continue;
@@ -95,6 +99,7 @@ export async function readState(env, user) {
     let value = r.value;
     const proj = team ? spec.team : !full ? spec.pub : null;
     if (proj) { try { value = JSON.stringify(proj(JSON.parse(r.value))); } catch { continue; } }  // تعذّر الإسقاط: لا يُرسل شيء
+    if (full && r.key === 'asirPartners' && !can(user, spec.module, 'write') && !viaBoard(env, user, 'write') && !(see ??= await canReveal(env, user))) { try { value = JSON.stringify(partnersMasked(JSON.parse(value))); } catch { continue; } }
     out[r.key] = { value, version: r.version, by: full ? r.updated_by : undefined, at: r.updated_at };
   }
   return out;

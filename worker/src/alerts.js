@@ -6,8 +6,8 @@ import { audit } from './db.js';
 
 const NOW = "strftime('%Y-%m-%dT%H:%M:%SZ','now')";
 const TITLES = {
-  lic90: (a) => [`ينتهي ترخيص «${a.n}» بعد 90 يوماً`, 'أرسل تذكيراً مبكراً بالتجديد'],
-  lic30: (a) => [`ينتهي ترخيص «${a.n}» بعد 30 يوماً`, 'تذكير ثانٍ ومتابعة هاتفية إن لزم'],
+  lic90: (a) => [`ينتهي ترخيص «${a.n}» خلال 90 يوماً`, 'أرسل تذكيراً مبكراً بالتجديد'],
+  lic30: (a) => [`ينتهي ترخيص «${a.n}» خلال 30 يوماً`, 'تذكير ثانٍ ومتابعة هاتفية إن لزم'],
   lic7:  (a) => [`ينتهي ترخيص «${a.n}» خلال أسبوع`, 'تواصل عاجل: التجديد قبل الانتهاء'],
   expired: (a) => [`انتهى ترخيص «${a.n}»`, 'افتح حالة متابعة في «الجمعيات المتعثرة»'],
   noresp: (a) => [`«${a.n}» لم تُرسل تحديث البيانات منذ 60 يوماً`, 'أُرسل رابط التحديث ولم يُكمل — تواصل هاتفي للمساعدة'],
@@ -20,16 +20,13 @@ export async function computeAlerts(env, { actor = 'cron' } = {}) {
   const rows = [];
   const push = (type, a, period, due) => { const [title, detail] = TITLES[type](a); rows.push({ key: `${type}:${a.id}:${period}`, type, association_id: a.id, title, detail, due_on: due || null }); };
 
-  // 1) الترخيص: مواعيد 90/30/7 أيام، وانتهى أمس
+  // 1) الترخيص: مراحل 90 و30 و7 أيام ثم الانتهاء. بالمدى لا باليوم نفسه: صباح تعطلت فيه المهمة لا يُسقط تنبيهًا، ومفتاح كل مرحلة يمنع تكرارها
   const { results: L } = await env.DB.prepare(
     `SELECT id, name_ar AS n, license_expires_on AS exp, CAST(julianday(license_expires_on) - julianday(?1) AS INTEGER) AS d
        FROM associations WHERE deleted_at IS NULL AND closed_on IS NULL AND license_expires_on IS NOT NULL
-        AND julianday(license_expires_on) - julianday(?1) BETWEEN -1 AND 90`).bind(today).all();
+        AND julianday(license_expires_on) - julianday(?1) BETWEEN -14 AND 90`).bind(today).all();
   for (const a of L) {
-    if (a.d === 90) push('lic90', a, a.exp, a.exp);
-    else if (a.d === 30) push('lic30', a, a.exp, a.exp);
-    else if (a.d === 7) push('lic7', a, a.exp, a.exp);
-    else if (a.d === -1) push('expired', a, a.exp, a.exp);
+    push(a.d > 30 ? 'lic90' : a.d > 7 ? 'lic30' : a.d >= 0 ? 'lic7' : 'expired', a, a.exp, a.exp);
   }
   // 2) عدم التجاوب: رابط تحديث عمره ≥60 يوماً بلا إرسال، ولا طلب تحديث منذ إنشائه
   const { results: N } = await env.DB.prepare(
@@ -44,7 +41,7 @@ export async function computeAlerts(env, { actor = 'cron' } = {}) {
   const { results: F } = await env.DB.prepare(
     `SELECT c.id AS cid, a.id, a.name_ar AS n, c.next_on FROM association_contact_log c JOIN associations a ON a.id = c.association_id
       WHERE c.next_on IS NOT NULL AND c.next_on <= ?1
-        AND NOT EXISTS (SELECT 1 FROM association_contact_log c2 WHERE c2.association_id = c.association_id AND c2.id > c.id)`).bind(today).all();
+        AND NOT EXISTS (SELECT 1 FROM association_contact_log c2 WHERE c2.association_id = c.association_id AND c2.id > c.id AND c2.summary <> 'تذكير بتجديد الترخيص')`).bind(today).all();
   for (const a of F) push('followup', a, String(a.cid), a.next_on);
   // 4) الجمعية العمومية: مسجّلة وأقدم من 15 شهراً
   const { results: G } = await env.DB.prepare(
@@ -52,6 +49,10 @@ export async function computeAlerts(env, { actor = 'cron' } = {}) {
       WHERE a.deleted_at IS NULL AND a.closed_on IS NULL AND p.last_assembly_on IS NOT NULL AND julianday(?1) - julianday(p.last_assembly_on) > 456`).bind(today).all();
   for (const a of G) push('assembly', a, String(a.la), null);
 
+  // تنبيه ترخيص جُدِّد أو تلاه تنبيه أقرب: يُغلق وحده
+  await env.DB.prepare(`UPDATE alerts SET done_at = ${NOW}, done_by = 'auto' WHERE done_at IS NULL AND type IN ('lic90','lic30','lic7','expired')
+      AND (due_on IS NOT (SELECT license_expires_on FROM associations WHERE id = association_id)
+        OR julianday(due_on) - julianday(?2) BETWEEN -14 AND 90 AND key NOT IN (SELECT value FROM json_each(?1)))`).bind(JSON.stringify(rows.filter((r) => /^(lic|exp)/.test(r.type)).map((r) => r.key)), today).run();
   let created = 0;
   for (const r of rows) {
     const x = await env.DB.prepare('INSERT OR IGNORE INTO alerts (key, type, association_id, title, detail, due_on) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
@@ -68,7 +69,9 @@ export async function listAlerts(env, q) {
     `SELECT a.*, s.name_ar AS association_name FROM alerts a LEFT JOIN associations s ON s.id = a.association_id
       ${all ? '' : 'WHERE a.done_at IS NULL'} ORDER BY a.done_at IS NOT NULL, a.created_at DESC LIMIT 300`).all();
   const last = await env.DB.prepare("SELECT value FROM settings WHERE key = 'alerts_last_run'").first().catch(() => null);
-  return { data: results, last_run: last ? last.value : null };
+  // جمعيات ذُكّرت بترخيصها خلال 30 يومًا، من أي عضو في الفريق
+  const { results: rem } = await env.DB.prepare("SELECT DISTINCT association_id AS id FROM association_contact_log WHERE summary = 'تذكير بتجديد الترخيص' AND created_at > strftime('%Y-%m-%dT%H:%M:%SZ','now','-30 days')").all();
+  return { data: results, last_run: last ? last.value : null, reminded: rem.map((r) => r.id) };
 }
 
 export async function doneAlert(env, req, user, id, undo) {

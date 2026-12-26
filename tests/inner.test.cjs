@@ -24,7 +24,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); console.log('ok ' + m); };
   ok(await n('#stGrid .sx') == await items('story'), 'كل القصص المنشورة');
   ok(await p.evaluate(() => { const d = document.createElement('div'), x = STORIES[0]; return [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].every((k) => { d.innerHTML = inStories(Array(k).fill(x)); const w = d.querySelectorAll('.in-w').length; return d.children.length == k && (k + w) % 3 == 0; }); }), 'الشبكة مكتملة الصفوف لأي عدد من القصص');
   await p.click('#stFilters button:nth-child(2)'); await p.waitForTimeout(200); const f = await n('#stGrid .sx'); ok(f > 0 && f < await items('story'), 'التصفية بالمجال');
-  await p.click('#stGrid .sx'); await p.waitForTimeout(700); ok(/#\/read\//.test(p.url()), 'البطاقة تفتح القصة');
+  await p.click('#stGrid .sx'); await p.waitForTimeout(700); ok(/\/read\//.test(p.url()), 'البطاقة تفتح القصة');
 
   // 3) صفحة القصة والاتفاقية
   ok(await p.evaluate(() => document.querySelector('#nav a.on')?.dataset.r) == 'stories' && !/المركز الإعلامي/.test(await p.textContent('#readPg .crumb')), 'القصة تحت «قصص الأثر» في القائمة والمسار');

@@ -12,6 +12,7 @@ import { requireUser, requirePerm, can, authMode, previewLogin, previewLogoutCoo
 import * as db from './db.js';
 import { readState, writeState, bodyLimit, offKeys } from './state.js';
 import * as rq from './requests.js';
+import * as pv from './privacy.js';
 import * as pf from './profile.js';
 import { stamp, itemsOfCols } from './essentials.js';
 import * as dg from './diag.js';
@@ -97,7 +98,7 @@ async function servePage(req, env, user, match) {
   const full = new URL(req.url).searchParams.has('full'), vis0 = !user && !full && ed.isLaunch(env);
   let html = vis0 ? await visitorHtml(asset) : await asset.text();
   // الزائر: من الذاكرة ما لم يتغير شيء. الفريق: من القاعدة دائماً
-  const vis = user ? null : await publicData(env), { raw, pub, synced } = vis || (await db.pagePayload(env));
+  const vis = user ? null : await publicData(env), { raw, pub, synced } = vis || (await db.pagePayload(env)), see = user ? await pv.canReveal(env, user) : false;
   const url = new URL(req.url);
   const item = match && match.read ? seo.readItems((vis ? vis.state : await readState(env, null)).asirContent?.value).get(match.read) || null : null;
   const meta = seo.head(env, url, match || seo.matchPage('/'), pub, item);
@@ -108,7 +109,7 @@ async function servePage(req, env, user, match) {
   html = inject(html, 'STATE', vis ? vis.js.state : bigJson(await readState(env, user)));
   html = inject(html, 'EDITION', safeJson(ed.clientEdition(env, offKeys(env))));
   if (user) {
-    html = inject(html, 'RAW', bigJson(raw));
+    html = inject(html, 'RAW', bigJson(see ? raw : pv.maskRaw(raw)));
     html = inject(html, 'SESSION', safeJson({
       email: user.email, name: user.name, role: user.role, roleName: user.roleName,
       source: 'd1', synced, env: env.ENVIRONMENT || 'production', authMode: user.authMode,
@@ -127,14 +128,16 @@ async function servePage(req, env, user, match) {
   return withHeaders(new Response(html, { status: missing ? 404 : 200, headers: h }));
 }
 
+const busyLink = () => shell(`<h1>انتظروا ربع ساعة</h1><p>فُتحت من شبكتكم روابط غير صحيحة عدة مرات، فأوقفنا المحاولات مؤقتًا. رابطكم ما زال يعمل، أعيدوا فتحه بعد 15 دقيقة أو من شبكة الجوال.</p>`, 429, { 'Referrer-Policy': 'same-origin', 'Retry-After': '900' }, 'تحديث بيانات الجمعية');
 async function servePortal(req, env, token, launch) {
-  const link = await rq.resolveLink(env, req, token);
-  if (!link && launch) return shell(`<h1>انتهى هذا الرابط</h1><p>انتهت مدته أو أُرسل لجمعيتكم رابط أحدث منه. استخدموا آخر رابط وصلكم، أو اطلبوا رابطًا جديدًا من فريق المجلس.</p><p><a href="/#/contact" style="color:#1249FF">تواصلوا مع المجلس</a></p>`, 404, { 'Referrer-Policy': 'no-referrer' });
+  let link;
+  try { link = await rq.resolveLink(env, req, token); } catch (e) { if (e.status !== 429) throw e; return busyLink(); }
+  if (!link && launch) return shell(`<h1>انتهى هذا الرابط</h1><p>انتهت مدته أو أُرسل لجمعيتكم رابط أحدث منه. استخدموا آخر رابط وصلكم، أو اطلبوا رابطًا جديدًا من فريق المجلس.</p><p><a href="/#/contact" style="color:#1249FF">تواصلوا مع المجلس</a></p>`, 404, { 'Referrer-Policy': 'same-origin' }, 'تحديث بيانات الجمعية');
   if (!link) return shell(`<h1>مجلس الجمعيات الأهلية بعسير</h1><p>رابط التحديث غير صالح أو انتهت مدته.</p><p>تواصل مع فريق المجلس لإرسال رابط جديد.</p>`, 404);
   if (req.method === 'POST') {
     const r = await rq.verifyPin(env, req, link, token);
     if (!r.ok) return pinForm(await rq.linkIntro(env, link), r.message, r.locked ? 429 : 401);
-    return withHeaders(new Response(null, { status: 303, headers: { Location: `/u/${token}`, 'Set-Cookie': r.cookie, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } }));
+    return withHeaders(new Response(null, { status: 303, headers: { Location: `/u/${token}`, 'Set-Cookie': r.cookie, 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin' } }));
   }
   if (!(await rq.pinOk(env, req, link))) return pinForm(await rq.linkIntro(env, link));
   if (launch) return diagHtml(env, updatePage(await rq.pageState(env, link), `/api/u/${token}`));
@@ -147,23 +150,23 @@ async function servePortal(req, env, token, launch) {
   html = inject(html, 'STATE', bigJson(await readState(env, null)));
   html = inject(html, 'EDITION', safeJson(ed.clientEdition(env, offKeys(env))));
   html = inject(html, 'PORTAL', safeJson({ token, ...(await rq.portalPayload(env, link)) }));
-  return withHeaders(new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'Set-Cookie': await rq.assetPassCookie(env) } }));
+  return withHeaders(new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin', 'Set-Cookie': await rq.assetPassCookie(env) } }));
 }
 
 function diagPin(msg = '', status = 200, name = '') {
   const e = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   return shell(`<h1>التشخيص المؤسسي للجمعية</h1>${name ? `<p><b>${e(name)}</b></p>` : ''}<p>أدخل رمز الدخول المكوّن من 6 أرقام، المرسل لكم مع الرابط من مجلس الجمعيات الأهلية بعسير.</p>
 <form method="post"><input name="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" required autofocus aria-label="رمز الدخول" placeholder="••••••">
-<button type="submit">متابعة</button></form>${msg ? `<div class="e">${msg}</div>` : ''}<div class="n">لم يصلكم الرمز؟ تواصلوا مع فريق المجلس.</div>`, status, { 'Referrer-Policy': 'no-referrer' });
+<button type="submit">متابعة</button></form>${msg ? `<div class="e">${msg}</div>` : ''}<div class="n">لم يصلكم الرمز؟ تواصلوا مع فريق المجلس.</div>`, status, { 'Referrer-Policy': 'same-origin' });
 }
-const diagHtml = async (env, html) => withHeaders(new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'Set-Cookie': await rq.assetPassCookie(env) } }));
+const diagHtml = async (env, html) => withHeaders(new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin', 'Set-Cookie': await rq.assetPassCookie(env) } }));
 async function serveDiag(req, env, token) {
   const r = await dg.resolve(env, req, token);
   if (!r) return shell(`<h1>مجلس الجمعيات الأهلية بعسير</h1><p>رابط التقييم غير صالح أو انتهت مدته.</p><p>تواصلوا مع فريق المجلس لإرسال رابط جديد.</p>`, 404);
   if (req.method === 'POST') {
     const v = await dg.verifyPin(env, req, r, token);
     if (!v.ok) return diagPin(v.message, v.locked ? 429 : 401, r.association);
-    return withHeaders(new Response(null, { status: 303, headers: { Location: `/d/${token}`, 'Set-Cookie': v.cookie, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } }));
+    return withHeaders(new Response(null, { status: 303, headers: { Location: `/d/${token}`, 'Set-Cookie': v.cookie, 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin' } }));
   }
   if (!(await dg.pinOk(env, req, r))) return diagPin('', 200, r.association);
   await dg.opened(env, r);
@@ -189,8 +192,8 @@ async function noteLogin(req, env, user) {
   await db.audit(env, req, user.email, 'login', 'users', user.id);
 }
 
-const shell = (body, status = 200, extra = {}) => withHeaders(new Response(
-  `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>مجلس الجمعيات الأهلية بعسير — الدخول</title>
+const shell = (body, status = 200, extra = {}, title = 'الدخول') => withHeaders(new Response(
+  `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title}، مجلس الجمعيات الأهلية بعسير</title>
 <style>body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#F4F6FA;color:#13205B}
 .c{background:#fff;padding:32px 28px;border-radius:18px;box-shadow:0 10px 40px -12px #13205B33;width:min(400px,calc(100vw - 32px));box-sizing:border-box;text-align:center}
 h1{font-size:19px;margin:0 0 6px}p{color:#5B6478;font-size:14px;line-height:1.7;margin:0 0 18px}
@@ -227,18 +230,18 @@ button{width:100%;margin-top:12px;padding:14px;border:0;border-radius:14px;backg
 </style><body><main class="w"><div class="top"><img src="/brand-kit/asir-council-logo-navy.svg" alt="مجلس الجمعيات الأهلية بمنطقة عسير"></div>
 <div class="c">${a ? `<div class="org"><div class="lg">${a.logo ? `<img src="/u-logo/${a.id}" alt="">` : ini}</div><div><small>رابط خاص بتحديث بيانات</small><h1>${escH(a.n)}</h1><p>ترخيص ${escH(a.lic)} · ${escH(a.gov)}${exp ? ` · الرابط صالح حتى ${exp}` : ''}</p></div></div>` : ''}
 <h2>أهلاً بكم</h2><p class="lead">يجدّد مجلس الجمعيات الأهلية بمنطقة عسير دليل جمعيات المنطقة، ليصل المستفيدون والداعمون إلى جمعيتكم ببيانات صحيحة، ويعرف المجلس احتياجكم فيدعمكم.</p>
-<ol class="st"><li><i>1</i><span><b>أدخلوا رمز الدخول</b> المرسل لكم مع الرابط.</span></li><li><i>2</i><span><b>راجعوا بيانات جمعيتكم وأكملوها</b>، ويظهر لكم ما يرفع مؤشر جمعيتكم أولاً بأول (نحو 15 دقيقة).</span></li><li><i>3</i><span><b>أرسلوها للمجلس</b>، فيراجعها الفريق ويعتمدها.</span></li></ol>
+<ol class="st"><li><i>1</i><span><b>أدخلوا رمز الدخول</b> المرسل لكم مع الرابط.</span></li><li><i>2</i><span><b>راجعوا بيانات جمعيتكم وأكملوها</b>، ويمكنكم ترك ما لا تعرفونه والعودة إليه لاحقاً.</span></li><li><i>3</i><span><b>أرسلوها للمجلس</b>، فيراجعها الفريق ويعتمدها.</span></li></ol>
 <div class="nd"><b>يُستحسن أن يكون بين أيديكم:</b><ul><li>شهادة الترخيص السارية</li><li>بيانات المفوض والمدير التنفيذي ومن يتابع البيانات مع المجلس</li><li>حسابكم في المنصة الوطنية للعمل التطوعي ومنصة إحسان</li><li>تاريخ آخر جمعية عمومية وآخر قوائم مالية معتمدة</li></ul></div>
 <form method="post"><label for="pin">رمز الدخول</label><input id="pin" name="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" required autofocus placeholder="••••••" aria-describedby="pinh">
 <button type="submit">الدخول إلى بيانات الجمعية</button></form>${msg ? `<div class="e" role="alert">${escH(msg)}</div>` : ''}
 <p class="h" id="pinh">الرمز 6 أرقام. لم يصلكم أو انتهت صلاحيته؟ تواصلوا مع فريق المجلس ليرسل لكم رابطاً جديداً.</p></div>
 <div class="pv"><span>🔒</span><span>بيانات المسؤولين والتواصل الشخصية لا تُنشر، ولا يظهر في صفحة جمعيتكم العامة إلا ما تختارون نشره بعد اعتماد المجلس.</span></div>
-<p class="f">مجلس الجمعيات الأهلية بمنطقة عسير</p></main></body></html>`, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } }));
+<p class="f">مجلس الجمعيات الأهلية بمنطقة عسير</p></main></body></html>`, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin' } }));
 }
 
 function keyPage(msg = '', status = 200) {
   return shell(`<h1>مجلس الجمعيات الأهلية بعسير</h1><p>رابط دخول شخصي إلى منصة فريق المجلس. لا تشاركه مع أحد؛ كل دخول به يُسجَّل باسمك.</p>
-<form method="post"><button type="submit">دخول إلى المنصة</button></form>${msg ? `<div class="e">${msg}</div>` : ''}<div class="n">للفريق فقط — لا يُنشر</div>`, status, { 'Referrer-Policy': 'no-referrer' });
+<form method="post"><button type="submit">دخول إلى المنصة</button></form>${msg ? `<div class="e">${msg}</div>` : ''}<div class="n">للفريق فقط — لا يُنشر</div>`, status, { 'Referrer-Policy': 'same-origin' });
 }
 
 async function serveKey(req, env, url, t) {
@@ -247,13 +250,14 @@ async function serveKey(req, env, url, t) {
   if (origin && origin !== url.origin) return keyPage('مصدر الطلب غير مسموح.', 403);
   const r = await keys.redeem(env, req, t);
   if (!r.ok) return keyPage(r.message, r.status);
-  return withHeaders(new Response(null, { status: 303, headers: { Location: '/#admin', 'Set-Cookie': r.cookie, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } }));
+  return withHeaders(new Response(null, { status: 303, headers: { Location: '/#admin', 'Set-Cookie': r.cookie, 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin' } }));
 }
 
 async function deniedPage(err, env) {
   if (err.status === 401 && (await authMode(env)) === 'preview') return previewForm();
   const msg = err.status === 403 ? 'هذا البريد غير مصرّح له بالدخول إلى المنصة.' : err.status === 503 ? 'المنصة قيد الإعداد.' : 'يلزم تسجيل الدخول. افتح رابط الدخول الخاص بك المرسل من مدير النظام في المجلس.';
-  return shell(`<h1>مجلس الجمعيات الأهلية بعسير</h1><p>${msg}</p>${err.status === 403 ? '<p><a href="/cdn-cgi/access/logout">الدخول ببريد آخر</a></p>' : ''}`, err.status || 401);
+  const back = env.SITE_MODE === 'public' ? '<p style="margin:14px 0 0"><a href="/">العودة إلى الموقع</a></p>' : '';
+  return shell(`<h1>مجلس الجمعيات الأهلية بعسير</h1><p>${msg}</p>${err.status === 403 ? '<p><a href="/cdn-cgi/access/logout">الدخول ببريد آخر</a></p>' : ''}${back}`, err.status || 401);
 }
 
 async function authRoutes(req, env, url) {
@@ -284,7 +288,7 @@ async function api(req, env, url, site = env, later = () => {}) {
 
   // Public read API (only exposed without login when SITE_MODE=public)
   if (path === '/api/public/associations' && m === 'GET') {
-    if (env.SITE_MODE !== 'public') await requireUser(req, env);
+    if (env.SITE_MODE !== 'public' || ed.isLaunch(site)) await requireUser(req, env); // فيها قيم لم تتأكد بعد: الموقع نفسه يعرضها بعلامتها
     return json({ data: await db.listAssociations(env, url.searchParams, 'v_public_associations') }, 200, { 'Cache-Control': 'public, max-age=300' });
   }
   if (path === '/api/public/lookups' && m === 'GET') {
@@ -364,7 +368,11 @@ async function api(req, env, url, site = env, later = () => {}) {
     if (!row || !['join', 'evreg'].includes(row.kind)) fail(404, 'not_found', 'الطلب غير موجود');
     return json(await msg.updateMessage(env, req, user, idFrom(crm[1]), await readJson(req)));
   }
-  if (path === '/api/messages' && m === 'GET') { requirePerm(user, 'inbox'); return json({ data: await msg.listMessages(env) }); }
+  if (path === '/api/messages' && m === 'GET') {
+    requirePerm(user, 'inbox');
+    const L = await msg.listMessages(env), see = can(user, 'inbox', 'write') || (await pv.canReveal(env, user)); // من يردّ يرى وسيلة الرد
+    return json({ data: see ? L : L.map((x) => ({ ...x, email: pv.maskMail(x.email), phone: pv.maskTel(x.phone) })) });
+  }
   // التطوع الاحترافي: طلبات الخبراء والجمعيات الواردة من الموقع، لمن يملك وحدة pro ولو لم يملك صندوق الوارد
   if (path === '/api/diag/tool' && m === 'GET') { requirePerm(user, 'diag'); return json(dg.tool()); }
   if (path === '/api/diag/bulk' && m === 'POST') { requirePerm(user, 'diag', 'write'); return json(await dg.bulk(env, req, user, await readJson(req), url.origin), 201); }
@@ -453,6 +461,8 @@ async function api(req, env, url, site = env, later = () => {}) {
     if (m === 'POST' && !cl[2]) return json(await pf.addLog(env, req, user, idFrom(cl[1]), await readJson(req)), 201);
     if (m === 'DELETE' && cl[2]) return json(await pf.delLog(env, req, user, idFrom(cl[1]), idFrom(cl[2])));
   }
+  const lrm = path.match(/^\/api\/associations\/(\d+)\/licence-reminder$/);
+  if (lrm && m === 'POST') { requirePerm(user, 'directory', 'write'); return json(await pf.licReminder(env, req, user, idFrom(lrm[1])), 201); }
   if (path === '/api/alerts' && m === 'GET') { requirePerm(user, 'directory'); return json(await al.listAlerts(env, url.searchParams)); }
   if (path === '/api/alerts/run' && m === 'POST') { requirePerm(user, 'directory', 'write'); return json(await al.computeAlerts(env, { actor: user.email })); }
   const alm = path.match(/^\/api\/alerts\/(\d+)\/(done|undo)$/);
@@ -460,8 +470,8 @@ async function api(req, env, url, site = env, later = () => {}) {
   const fm = path.match(/^\/api\/associations\/(\d+)\/(full|logo)$/);
   if (fm) {
     const id = idFrom(fm[1]);
-    if (fm[2] === 'full' && m === 'GET') { requirePerm(user, 'directory', 'write'); return json({ data: await pf.getFull(env, req, user, id) }); }
-    if (fm[2] === 'full' && m === 'PUT') { requirePerm(user, 'directory', 'write'); const r = await pf.saveFull(env, req, user, id, await readJson(req)); return json({ ...r, data: await pf.getFull(env, req, user, id, { logReveal: false }) }); }
+    if (fm[2] === 'full' && m === 'GET') { requirePerm(user, 'directory', 'write'); return json({ data: await pf.getFull(env, user, id) }); }
+    if (fm[2] === 'full' && m === 'PUT') { requirePerm(user, 'directory', 'write'); const r = await pf.saveFull(env, req, user, id, await readJson(req)); return json({ ...r, data: await pf.getFull(env, user, id) }); }
     if (fm[2] === 'logo' && m === 'POST') { requirePerm(user, 'directory', 'write'); const f = (await req.formData()).get('logo'); return json(await pf.setLogo(env, req, user, id, f && typeof f !== 'string' ? f : null)); }
     if (fm[2] === 'logo' && m === 'DELETE') { requirePerm(user, 'directory', 'write'); return json(await pf.setLogo(env, req, user, id, null)); }
   }
@@ -572,6 +582,13 @@ async function api(req, env, url, site = env, later = () => {}) {
     const b = await readJson(req); const fmt = String(b.fmt || '').slice(0, 10); const what = String(b.what || '').slice(0, 160);
     if (!/^(xlsx|csv|pdf|print)$/.test(fmt) || !what) fail(400, 'bad_request', 'بيانات التصدير ناقصة');
     await db.audit(env, req, user.email, 'export', 'export', null, null, { what, fmt, rows: Math.max(0, Math.min(1e6, Number(b.rows) || 0)), personal: !!b.personal });
+    return json({ ok: true }, 201);
+  }
+  // إظهار بيانات الأشخاص في اللوحة: يُسجَّل باسم من أظهرها وأين
+  if (path === '/api/reveal' && m === 'POST') {
+    if (!(await pv.canReveal(env, user))) fail(403, 'forbidden', 'دورك لا يسمح بإظهار بيانات الأشخاص');
+    const b = await readJson(req);
+    await db.audit(env, req, user.email, 'reveal', 'association_contacts', Number(b.id) || null, null, { page: String(b.page || '').slice(0, 60) });
     return json({ ok: true }, 201);
   }
   if (path === '/api/audit' && m === 'GET') {

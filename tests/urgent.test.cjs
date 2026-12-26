@@ -25,7 +25,9 @@ const BASE = process.env.BASE, PUB = process.env.PUB, ok = (c, m) => { console.l
   const state = async (k) => JSON.parse((await J('/api/state')).j.data[k].value), settle = (p, k) => p.waitForFunction((k) => SYNC.pend[k] == null && !SYNC.busy[k], k, { timeout: 15000 });
   await add(B, 9001, 'قرار الزميل ب'); await add(A, 9002, 'قرار الزميل أ'); await settle(A, 'asirDecX');
   let D = await state('asirDecX'); ok(D.some((d) => d.id === 9001) && D.some((d) => d.id === 9002), 'قرارا الزميلين محفوظان معًا');
-  ok(await A.evaluate(() => DECX.some((d) => d.id === 9001) && document.querySelector('#syncSt b').textContent === 'محفوظ'), 'صفحة الأول تعرض قرار الثاني بعد الدمج');
+  ok(await A.evaluate(() => DECX.some((d) => d.id === 9001)), 'صفحة الأول تعرض قرار الثاني بعد الدمج');
+  // الشارة تجمع كل الأقسام، وقد يُحفظ غيره عند فتح اللوحة
+  ok(await A.waitForFunction(() => !Object.keys(SYNC.pend).length && document.querySelector('#syncSt b').textContent === 'محفوظ', null, { timeout: 15000 }).then(() => 1, () => 0), 'وشارة الحفظ تصير «محفوظ»');
   await add(A, 9003, 'قرار ثالث'); await settle(A, 'asirDecX'); D = await state('asirDecX'); ok([9001, 9002, 9003].every((i) => D.some((d) => d.id === i)), 'والحفظ التالي لا يمحو ما دُمج');
   await B.evaluate(() => { DECX.find((d) => d.id === 9001).owner = 'المنسق'; SS('asirDecX', DECX); }); await settle(B, 'asirDecX');
   await A.evaluate(() => { DECX.find((d) => d.id === 9001).due = '2027-02-01'; DECX.splice(DECX.findIndex((d) => d.id === 9002), 1); SS('asirDecX', DECX); }); await settle(A, 'asirDecX');

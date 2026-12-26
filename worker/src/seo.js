@@ -16,7 +16,7 @@ export const PAGES = {
   '/governance': { r: 'governance', t: 'الحوكمة والتقارير', d: 'أنظمة مجلس الجمعيات الأهلية بمنطقة عسير ولوائحه ولجانه وتقاريره، للاطلاع والتحميل.' },
   '/partners': { r: 'partners', t: 'شركاء المجلس', d: 'الجهات التي وقّع معها المجلس اتفاقيات ومذكرات تفاهم أو تعاون معها في برامج للجمعيات.' },
   '/directory': { r: 'directory', t: 'دليل الجمعيات الأهلية في عسير', d: 'ابحث في الجمعيات الأهلية المرخّصة في منطقة عسير حسب المحافظة والمجال، مع رقم الترخيص وبيانات التواصل المنشورة.' },
-  '/news': { r: 'news', t: 'المركز الإعلامي', d: 'أخبار المجلس وفعالياته واتفاقياته وشراكاته.' },
+  '/news': { r: 'news', t: 'أخبار المجلس وفعالياته', d: 'أخبار المجلس وفعالياته واتفاقياته وشراكاته.' },
   '/stories': { r: 'stories', t: 'قصص أثر من جمعيات عسير', d: 'قصص أثر من الجمعيات الأهلية في منطقة عسير.' },
   '/consult': { r: 'consult', t: 'الاستشارات', d: 'احجز استشارة من مستشاري المجلس للجمعيات الأهلية في منطقة عسير.' },
   '/pro': { r: 'pro', t: 'تطوّع بخبرتك', d: 'خبراء ومختصون يقدّمون خبرتهم تطوعاً لبناء قدرات الجمعيات الأهلية في منطقة عسير: استشارات، ومهام تخصصية، ومرافقة.' },
@@ -32,6 +32,8 @@ export const PAGES = {
 };
 const ASSOC = /^\/association\/([\w-]{1,40})\/?$/;
 const UPD = /^\/update\/[\w-]{1,40}\/?$/;   // نموذج جمعية بعينها: عنوانه المعتمد /update
+// تبويبات داخل صفحة: /news/event و/governance/disclosure، ومرجع المكتبة /library/<id>. عنوانها المعتمد صفحتها
+const TAB = /^\/(?:(news)\/(?:event|agree|news)|(governance)\/(?:docs|committees|disclosure)|(library)\/[\w-]{1,80})\/?$/;
 const READ = /^\/read\/([\w-]{1,80})\/?$/;
 const isPublic = (env) => env.SITE_MODE === 'public';
 const origin = (env, url) => (env.SITE_URL || url.origin).replace(/\/$/, '');
@@ -40,7 +42,9 @@ const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replac
 
 /** هل المسار صفحة عامة يخدمها الموقع؟ يعيد { page, lic } أو null */
 export function matchPage(pathname, env) {
-  const p = pathname === '/index.html' ? '/' : pathname.replace(/\/$/, '') || '/';
+  let p = pathname === '/index.html' ? '/' : pathname.replace(/\/$/, '') || '/';
+  const tab = pathname.match(TAB);
+  if (tab) p = `/${tab[1] || tab[2] || tab[3]}`;
   if (PAGES[p] && env && pageOff(env, PAGES[p].r)) return null;
   if (PAGES[p]) return { page: PAGES[p], path: p };
   if (UPD.test(pathname) && !(env && pageOff(env, 'update'))) return { page: PAGES['/update'], path: '/update' };
@@ -121,11 +125,11 @@ export function head(env, url, match, pub, item = null) {
         : { '@type': item.type === 'story' ? 'Article' : 'NewsArticle', headline: item.t.slice(0, 110), description: d, image: img, url: o + path, inLanguage: 'ar', author: by, publisher: by, ...(day ? { datePublished: day } : {}) });
     } else t = `المحتوى غير متاح — ${NAME}`;
   }
-  const none = match && match.none;
+  const none = match && match.none, gone = none || (match && ((match.lic && type !== 'profile') || (match.read && !item)));
   if (none) t = `الصفحة غير موجودة — ${NAME}`;
-  const robotsMeta = isPublic(env) && !none ? 'index,follow' : 'noindex,nofollow';
+  const robotsMeta = isPublic(env) && !gone ? 'index,follow' : 'noindex,nofollow';
   const h = [
-    none ? '' : `<link rel="canonical" href="${esc(o + path)}">`,
+    gone ? '' : `<link rel="canonical" href="${esc(o + path)}">`,
     `<meta name="robots" content="${robotsMeta}">`,
     `<meta property="og:site_name" content="${esc(NAME)}">`,
     `<meta property="og:url" content="${esc(o + path)}">`,

@@ -37,15 +37,19 @@ export async function publicData(env) {
 
 // ─── نصوص المنصة السابقة في صفحة الزائر ───
 // الكتل نفسها تبقى فارغة لأن الكود يشير إلى معرّفاتها، ونصوصها لا تصل المتصفح ولا محركات البحث
-const OLD = ['[data-lab]', '.note', '[data-page="consult"]', '[data-page="communities"]', '[data-page="pro"]', '#home', '.h-fields', '#hPartners', '#hNews'];
+const OLD = ['[data-lab]', '.note', '[data-page="consult"]', '[data-page="communities"]', '[data-page="pro"]', '#home', '.h-fields', '#hNews'];
 const NOJS = '<noscript><style>body>:not(noscript){display:none!important}</style><div style="max-width:640px;margin:15vh auto;padding:24px;font:18px/1.9 system-ui,Tahoma,sans-serif"><h1>مجلس الجمعيات الأهلية بمنطقة عسير</h1><p>يحتاج الموقع إلى تفعيل جافاسكربت في متصفحك. وللتواصل معنا: <a href="mailto:info.ase@ccsa.org.sa" dir="ltr">info.ase@ccsa.org.sa</a></p></div></noscript>';
 let page = { tag: null, html: '' };
 export async function visitorHtml(asset) {
   const tag = asset.headers.get('ETag');
   if (tag && page.tag === tag) return page.html;
-  const drop = { text(t) { t.remove(); } };
-  let rw = new HTMLRewriter().on('body', { element(e) { e.prepend(NOJS, { html: true }); } });
-  for (const s of OLD) rw = rw.on(s, drop).on(s + ' *', drop);
+  // قسم الشركاء داخل الرئيسية السابقة لكنه يظهر للزائر، فنصه يبقى (عدا المخصص للمختبر)
+  let part = false;
+  const drop = { text(t) { t.remove(); } }, old = { text(t) { if (!part) t.remove(); } };
+  let rw = new HTMLRewriter().on('body', { element(e) { e.prepend(NOJS, { html: true }); } })
+    .on('#hPartners', { element(e) { part = true; e.onEndTag(() => { part = false; }); } })
+    .on('#hPartners [data-lab]', drop).on('#hPartners [data-lab] *', drop);
+  for (const s of OLD) rw = rw.on(s, old).on(s + ' *', old);
   const html = await rw.transform(asset).text();
   page = { tag, html };
   return html;

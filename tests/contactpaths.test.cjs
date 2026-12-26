@@ -12,7 +12,7 @@ const AXE = (() => { for (const d of [process.env.AXE, path.join(__dirname, '../
   const aid = await p.evaluate(() => { const a = assoc.find((x) => x.lic && !x.pr); return { lic: a.lic, n: a.n }; });
 
   // 1) المسارات: بطاقات الخدمات وصفحة الجمعية وبطاقات التواصل تصل إلى الصفحة الصحيحة
-  await p.click('#lhServ .lh-sv a[href="#/update"]'); await p.waitForTimeout(400); ok(p.url().endsWith('#/update') && await p.isVisible('#svQ'), 'بطاقة الخدمة في الرئيسية تفتح صفحة التحديث');
+  await p.click('#lhServ .lh-sv a[href="#/update"]'); await p.waitForTimeout(400); ok(p.url().endsWith('/update') && await p.isVisible('#svQ'), 'بطاقة الخدمة في الرئيسية تفتح صفحة التحديث');
   await p.fill('#svQ', aid.lic); await p.click('#svH a'); await p.waitForTimeout(500); ok(p.url().includes('update/' + aid.lic) && await p.isVisible('#svF'), 'اختيار الجمعية يفتح نموذجها');
   await p.goto(PUB + '/association/' + aid.lic); await p.waitForTimeout(700); await p.locator('button', { hasText: 'حدّث البيانات' }).click(); await p.waitForTimeout(500); ok(p.url().includes('update/' + aid.lic), 'صفحة الجمعية تفتح نموذجها مباشرة');
   for (const [u, h] of [['contact', 'تواصل مع المجلس'], ['update', 'تحديث بيانات جمعية'], ['found', 'المساعدة في تأسيس جمعية'], ['partner', 'شراكة أو دعم'], ['update/' + aid.lic, 'تحديث بيانات']]) { const q = await fetch(PUB + '/' + u); await p.goto(PUB + '/' + u); await p.waitForTimeout(500); ok(q.status == 200 && (await T('.page.on h1')).startsWith(h) && await p.locator('.page.on h1').count() == 1, 'عنوان مباشر /' + u); }
