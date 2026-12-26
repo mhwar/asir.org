@@ -1,4 +1,5 @@
 // Association update links + update requests + council review.
+import { maskAny } from './privacy.js';
 import { fail } from './http.js';
 import { audit, updateAssociation, dataIssues, healthFacts } from './db.js';
 import { stamp, itemsOfReq, ESS } from './essentials.js';
@@ -12,7 +13,7 @@ const newToken = () => b64url(crypto.getRandomValues(new Uint8Array(24)));
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // ─── field catalogue (server is the authority on what an association may submit) ───
-const txt = (max) => (v) => { v = String(v ?? '').trim(); if (v.length > max) fail(422, 'invalid', `النص أطول من ${max} حرفاً`); return v || null; };
+const txt = (max) => (v) => { v = String(v ?? '').replace(/[<>]/g, '').trim(); if (v.length > max) fail(422, 'invalid', `النص أطول من ${max} حرفاً`); return v || null; };
 const date = (v) => { if (!v) return null; if (!DATE.test(v) || isNaN(Date.parse(v))) fail(422, 'invalid', 'تاريخ غير صالح'); return v; };
 const email = (v) => { v = String(v ?? '').trim(); if (!v) return null; if (/@test\.com$/i.test(v) || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v)) fail(422, 'invalid', 'بريد غير صالح'); return v.toLowerCase(); };
 const mobile = (v) => { v = String(v ?? '').replace(/[\s-]/g, ''); if (!v) return null; if (!/^(05\d{8}|\+9665\d{8})$/.test(v)) fail(422, 'invalid', 'رقم الجوال بصيغة 05xxxxxxxx'); return v; };
@@ -41,13 +42,13 @@ const list = (v) => { const a = Array.isArray(v) ? v.map((x) => String(x).trim()
 // دليل في كل سطر، وآخر السطر رابطه
 const guides = (v) => { v = txt(1500)(v); if (!v) return null; const L = v.split('\n').map((x) => x.trim()).filter(Boolean); if (L.some((x) => !/\shttps:\/\/[^\s]+\.[^\s]+$/i.test(x))) fail(422, 'invalid', 'اكتب كل دليل في سطر: عنوانه ثم رابطه (يبدأ بـ https://)'); return L.join('\n'); };
 // رقم في كل سطر يبدأ به السطر: «16,200 مشوار نقل خيري»
-const nums = (v) => { v = txt(600)(String(v ?? '').replace(/[٠-٩]/g, (c) => c.charCodeAt(0) - 1632)); if (!v) return null; const L = v.split('\n').map((x) => x.trim()).filter(Boolean); if (L.length > 6) fail(422, 'invalid', 'ستة أرقام على الأكثر'); if (L.some((x) => !/^\+?\d[\d,.]*%?\s+\S/.test(x))) fail(422, 'invalid', 'ابدأ كل سطر بالرقم ثم وصفه، مثل: 16,200 مشوار نقل خيري'); return L.join('\n'); };
+const nums = (v) => { v = txt(600)(String(v ?? '').replace(/[٠-٩]/g, (c) => c.charCodeAt(0) - 1632).replace(/[۰-۹]/g, (c) => c.charCodeAt(0) - 1776).replace(/(\d)[٬،](?=\d)/g, '$1,').replace(/(\d)٫(?=\d)/g, '$1.').replace(/٪/g, '%')); if (!v) return null; const L = v.split('\n').map((x) => x.trim()).filter(Boolean); if (L.length > 6) fail(422, 'invalid', 'ستة أرقام على الأكثر'); if (L.some((x) => !/^\+?\d[\d,.]*%?\s+\S/.test(x))) fail(422, 'invalid', 'ابدأ كل سطر بالرقم ثم وصفه، مثل: 16,200 مشوار نقل خيري'); return L.join('\n'); };
 
 export const UFIELDS = {
   short:     { l: 'الاسم المختصر', kind: 'profile', col: 'short_name', v: txt(80) },
   about:     { l: 'نبذة عن الجمعية', kind: 'profile', col: 'about', v: txt(400) },
   web:       { l: 'الموقع الإلكتروني', kind: 'profile', col: 'website', v: url },
-  social:    { l: 'حساب X أو انستقرام', kind: 'profile', col: 'social', v: txt(100) },
+  social:    { l: 'حساب X أو انستقرام', kind: 'profile', col: 'social', v: (v) => { v = txt(100)(v); if (v && /^[a-z][a-z\d+.-]*:/i.test(v) && !/^https?:\/\//i.test(v)) fail(422, 'invalid', 'اكتب اسم الحساب أو رابطًا يبدأ بـ https://'); return v; } },
   ben:       { l: 'الفئات المستفيدة', kind: 'profile', col: 'beneficiaries', v: list, json: true },
   progs:     { l: 'أبرز البرامج والخدمات', kind: 'profile', col: 'programs', v: txt(1500) },
   // الحجم والحوكمة (الموجة الثانية) — أرقام تنظيمية لا بيانات شخصية
@@ -369,13 +370,20 @@ const arDate = (v) => (v ? new Date(v + 'T00:00:00Z').toLocaleDateString('ar-SA-
 const SCOPE_AR = { hq: 'محافظة المقر فقط', region: 'منطقة عسير كاملة', national: 'على مستوى المملكة' };
 const ESS_AR = { n: 'اسم الجمعية', lic: 'رقم الترخيص', exp: 'انتهاء الترخيص', gov: 'المقر', cls: 'التصنيف', scope: 'نطاق الخدمة', about: 'نبذة عن الجمعية', ben: 'من تخدمون', email: 'البريد الرسمي', mobile: 'جوال واتساب', rep: 'ممثل البيانات', pres: 'رئيس مجلس الإدارة' };
 
+// نتيجة آخر مراجعة لردّ الجمعية: ما اعتُمد وما لم يُعتمد، بأسماء البنود
+function lastReview(r) {
+  if (!r || !r.reviewed_at) return null;
+  const keys = Object.keys(JSON.parse(r.changes)).filter((k) => k !== 'okItems' && UFIELDS[k]), ap = new Set(r.applied ? JSON.parse(r.applied) : []), L = (f) => [...new Set(keys.filter(f).map((k) => (UFIELDS[k].kind === 'note' ? 'التصنيف' : UFIELDS[k].l.replace(/ \(.*\)$/, ''))))];
+  return { at: arDate(r.reviewed_at.slice(0, 10)), ok: L((k) => ap.has(k)), no: L((k) => !ap.has(k)) };
+}
 export async function pageState(env, link) {
   const personal = await collectPersonal(env), c = await currentValues(env, link.association_id, personal);
-  const [nt, rq, gv, fd] = await env.DB.batch([
+  const [nt, rq, gv, fd, lt] = await env.DB.batch([
     env.DB.prepare("SELECT text FROM association_notes WHERE association_id = ?1 AND status = 'open' AND visible = 1 AND kind IS NULL AND text NOT LIKE 'مطلوب استكمال:%' ORDER BY id DESC LIMIT 5").bind(link.association_id),
     env.DB.prepare("SELECT max(created_at) AS at FROM update_requests WHERE link_id = ?1 AND status = 'pending'").bind(link.id),
     env.DB.prepare('SELECT name_ar AS n FROM governorates ORDER BY sort'),
     env.DB.prepare('SELECT f1.name_ar AS g, f2.name_ar AS c, f3.name_ar AS s FROM fields f3 JOIN fields f2 ON f2.id = f3.parent_id JOIN fields f1 ON f1.id = f2.parent_id WHERE f3.level = 3 ORDER BY f1.id, f2.id, f3.id'),
+    env.DB.prepare("SELECT changes, applied, reviewed_at FROM update_requests WHERE link_id = ?1 AND status != 'pending' ORDER BY reviewed_at DESC, id DESC LIMIT 1").bind(link.id),
   ]);
   const show = { exp: arDate(c.exp), cls: [...new Set([c.grp, c.s1, c.s2])].filter(Boolean).join('، '), ben: (c.ben || []).join('، '),
     scope: c.scope === 'govs' ? (c.scopeGovs || []).join('، ') || 'محافظات محددة' : SCOPE_AR[c.scope] || '' };
@@ -387,7 +395,7 @@ export async function pageState(env, link) {
   });
   const who = personal ? Object.fromEntries(Object.entries(REP_AT).map(([r, [n, m]]) => [r, [hideName(c[n]), hideTel(c[m])]])) : {};
   return { id: link.id, name: c.n, gov: c.gov, items, who, repIs: personal ? c.repIs : null, expires: arDate(link.expires_at.slice(0, 10)), sent: rq.results[0].at ? arDate(rq.results[0].at.slice(0, 10)) : '',
-    notes: nt.results.map((x) => x.text), govs: gv.results.map((x) => x.n), fields: fd.results.map((x) => [x.g, x.c, x.s]), max: { about: 400 },
+    last: lastReview(lt.results[0]), notes: nt.results.map((x) => x.text), govs: gv.results.map((x) => x.n), fields: fd.results.map((x) => [x.g, x.c, x.s]), max: { about: 400 },
     // قيم منشورة أصلًا: تُعبّأ في خانات التعديل
     cur: { n: c.n, lic: c.lic, exp: c.exp, gov: c.gov, grp: c.grp, s1: c.s1, s2: c.s2, scope: c.scope, scopeGovs: c.scopeGovs, about: c.about, ben: c.ben },
     more: { logo: c.logo ? `/u-logo/${link.association_id}` : '', progs: c.progs, web: c.web, social: c.social, ...(c.page ? { nums: c.nums, numsSrc: c.numsSrc, vision: c.vision, visit: c.visit, awards: c.awards, guides: c.guides } : {}) }, page: !!c.page };
@@ -528,18 +536,25 @@ export async function listRequests(env, params) {
   return results.map((r) => ({ ...r, fields: Object.keys(JSON.parse(r.changes)).map((k) => (UFIELDS[k] || { l: k }).l), changes: undefined }));
 }
 
+// بنود الترخيص: تُطابَق مع الشهادة قبل اعتمادها
+export const OFFICIAL = ['n', 'lic', 'gov', 'exp', 'grp', 's1', 's2'];
 export async function getRequest(env, id, withContact = false) {
   const r = await env.DB.prepare(
-    `SELECT r.*, a.name_ar AS name, a.license_no AS lic, g.name_ar AS gov FROM update_requests r
+    `SELECT r.*, a.name_ar AS name, a.license_no AS lic, g.name_ar AS gov, (SELECT u.name_ar FROM users u WHERE u.email = r.reviewed_by) AS reviewer FROM update_requests r
        JOIN associations a ON a.id = r.association_id JOIN governorates g ON g.id = a.governorate_id WHERE r.id = ?1`).bind(id).first();
   if (!r) fail(404, 'not_found', 'الطلب غير موجود');
   const changes = JSON.parse(r.changes);
+  // أثناء المراجعة: القيمة المسجّلة الآن لا وقت الإرسال، والبند الذي وصل فيه رد أحدث يُعلَّم
+  const now = r.status === 'pending' ? await currentValues(env, r.association_id, true).catch(() => null) : null, later = new Set();
+  if (now) for (const x of (await env.DB.prepare("SELECT changes FROM update_requests WHERE association_id = ?1 AND status = 'pending' AND id > ?2").bind(r.association_id, id).all()).results) Object.keys(JSON.parse(x.changes)).forEach((k) => later.add(k));
   const items = Object.entries(changes).map(([k, c]) => {
+    if (now && k in now && k !== 'consent' && !(UFIELDS[k] || {}).file) c = { ...c, old: now[k] ?? null };
     const f = UFIELDS[k] || { l: k };
     const isFile = !!f.file;
-    return { k, l: f.l, kind: f.kind, personal: !!f.personal, file: isFile,
-      old: isFile ? (c.old ? '/api/files/' + c.old : null) : c.old,
-      new: isFile ? '/api/files/' + c.new : k === 'okItems' ? c.new.map((x) => ESS_AR[x] || x) : c.new };
+    const hide = (v) => (f.personal && !withContact ? maskAny(v) : v);
+    return { k, l: f.l, kind: f.kind, personal: !!f.personal, file: isFile, official: OFFICIAL.includes(k) || undefined, dup: (k !== 'okItems' && later.has(k)) || undefined,
+      old: isFile ? (c.old ? '/api/files/' + c.old : null) : hide(c.old),
+      new: isFile ? '/api/files/' + c.new : k === 'okItems' ? c.new.map((x) => ESS_AR[x] || x) : hide(c.new) };
   });
   let by = null; try { by = (JSON.parse(r.files || '{}') || {})._by || null; } catch { by = null; }
   return { ...r, changes: undefined, files: undefined, direct: !r.link_id, by: withContact ? by : null, items, applied: r.applied ? JSON.parse(r.applied) : null };
@@ -549,8 +564,18 @@ export async function reviewRequest(env, req, user, id, body) {
   const r = await env.DB.prepare('SELECT * FROM update_requests WHERE id = ?1').bind(id).first();
   if (!r) fail(404, 'not_found', 'الطلب غير موجود');
   if (r.status !== 'pending') fail(409, 'already_reviewed', 'تمت مراجعة هذا الطلب مسبقاً');
+  // يُحجز الطلب لمراجع واحد قبل تطبيق أي شيء؛ والحجز الذي انقطع صاحبه يسقط بعد دقيقة
+  const mine = await env.DB.prepare(`UPDATE update_requests SET reviewed_by = ?2, reviewed_at = ${NOW} WHERE id = ?1 AND status = 'pending' AND (reviewed_at IS NULL OR reviewed_at < strftime('%Y-%m-%dT%H:%M:%SZ','now','-1 minute')) RETURNING id`).bind(id, user.email).first();
+  if (!mine) fail(409, 'in_review', 'يراجع زميلك هذا الطلب الآن. حدّث الصفحة بعد لحظات.');
+  try { return await applyReview(env, req, user, id, body, r); } catch (e) {
+    await env.DB.prepare("UPDATE update_requests SET reviewed_by = NULL, reviewed_at = NULL WHERE id = ?1 AND status = 'pending'").bind(id).run();
+    throw e;
+  }
+}
+async function applyReview(env, req, user, id, body, r) {
   const changes = JSON.parse(r.changes);
   const apply = body.decision === 'reject' ? [] : [...new Set(body.apply || [])].filter((k) => k in changes);
+  if (body.field_id && body.decision !== 'reject') apply.push(...['grp', 's1', 's2'].filter((k) => k in changes && !apply.includes(k))); // التصنيف يُعتمد باختيار المراجع
   const note = txt(600)(body.note);
   const direct = !r.link_id, info = Object.keys(changes).filter((k) => UFIELDS[k] && UFIELDS[k].pubOnly && k !== 'okItems');
   let v2 = false; try { v2 = JSON.parse(r.files || '{}')?._v === 2; } catch { v2 = false; }

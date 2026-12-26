@@ -3,7 +3,8 @@
 export const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'SAMEORIGIN',
-  'Content-Security-Policy': "frame-ancestors 'self'",
+  // الصفحة تستخدم سكربتات داخلية، فالحماية هنا في منع أي مصدر خارجي وإرسال البيانات إلى خارج الموقع
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; frame-src 'self' blob: https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
@@ -14,6 +15,7 @@ export function withHeaders(res, extra = {}) {
   for (const [k, v] of Object.entries({ ...SECURITY_HEADERS, ...extra })) {
     // a stricter per-response CSP (uploaded files, brand assets) is kept; we only add frame-ancestors to it
     if (k === 'Content-Security-Policy' && h.has(k) && !(k in extra)) { const c = h.get(k); if (!/frame-ancestors/.test(c)) h.set(k, c + "; frame-ancestors 'self'"); continue }
+    if (k === 'Referrer-Policy' && h.has(k)) continue; // صفحات الروابط الخاصة لا تكشف عنوانها لموقع آخر. same-origin لا no-referrer: الأخيرة تجعل المتصفح يرسل Origin فارغًا فيُرفض الدخول
     h.set(k, v);
   }
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });

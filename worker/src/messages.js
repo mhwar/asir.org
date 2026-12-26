@@ -46,6 +46,7 @@ export async function submitMessage(env, req, body) {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) fail(422, 'invalid', 'صيغة البريد غير صحيحة');
   if (phone && !/^[0-9+\s-]{9,16}$/.test(phone)) fail(422, 'invalid', 'صيغة الجوال غير صحيحة');
   let details = null;
+  if (kind === 'founding' && body.details && Number(body.details.founders) < 0) fail(422, 'invalid', 'عدد المؤسسين لا يكون أقل من صفر');
   if (body.details && typeof body.details === 'object') { const d = cleanDetails(body.details); details = JSON.stringify(sub ? { ...d, _k: sub } : d); }
   else if (sub) details = JSON.stringify({ _k: sub });
   const ih = await ipHash(req);
@@ -66,7 +67,7 @@ export async function listCommunityRequests(env) {
 
 export async function listMessages(env, only) {
   const { results } = await env.DB.prepare(
-    'SELECT id, kind, name, org, email, phone, governorate, details, message, status, assigned_to, note, created_at, updated_at FROM contact_messages ORDER BY (status = \'new\') DESC, id DESC LIMIT 500'
+    'SELECT id, kind, name, org, email, phone, governorate, details, message, status, assigned_to, note, created_at, updated_at FROM contact_messages ORDER BY (status IN (\'new\', \'progress\')) DESC, id DESC LIMIT 2000'
   ).all();
   const out = results.map((m) => { const d = readDetails(m.details); return { ...m, kind: outKind(m, d), details: d }; });
   return only ? out.filter((m) => only.includes(m.kind)) : out;
@@ -100,10 +101,12 @@ export async function updateMessage(env, req, user, id, body) {
   if (body.status != null) { if (!STATUSES.includes(body.status)) fail(422, 'invalid', 'حالة غير معروفة'); sets.push('status = ?'); binds.push(body.status); }
   if (body.note !== undefined) { sets.push('note = ?'); binds.push(clip(body.note, 1000)); }
   if (body.assigned_to !== undefined) { sets.push('assigned_to = ?'); binds.push(clip(body.assigned_to, 160)); }
+  // نص الرد وتاريخه وصاحبه يُحفظ مع الرسالة ليعرف الزميل ما قيل
+  if (body.reply != null) { sets.push("details = json_set(CASE WHEN json_valid(details) THEN details ELSE '{}' END, '$._re', json(?))"); binds.push(JSON.stringify({ t: String(body.reply).slice(0, 4000), at: new Date().toISOString(), by: user.name || '' })); }
   if (!sets.length) fail(422, 'invalid', 'لا توجد تغييرات');
   sets.push("updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')");
   const r = await env.DB.prepare(`UPDATE contact_messages SET ${sets.join(', ')} WHERE id = ?`).bind(...binds, id).run();
   if (!r.meta.changes) fail(404, 'not_found', 'الرسالة غير موجودة');
-  await audit(env, req, user.email, 'update', 'contact_messages', id, null, body);
+  await audit(env, req, user.email, 'update', 'contact_messages', id, null, body.reply != null ? { ...body, reply: undefined, note: 'حُفظ نص الرد' } : body);
   return { ok: true };
 }

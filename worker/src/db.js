@@ -52,7 +52,7 @@ export async function getAssociation(env, id) {
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 // field -> validator (returns normalized value or throws)
 const EDITABLE = {
-  name_ar: (v) => { v = String(v ?? '').trim(); if (v.length < 2 || v.length > 200) fail(422, 'invalid', 'اسم الجمعية غير صالح', { field: 'name_ar' }); return v; },
+  name_ar: (v) => { v = String(v ?? '').trim(); if (v.length < 2 || v.length > 200 || /[<>]/.test(v)) fail(422, 'invalid', 'اسم الجمعية غير صالح', { field: 'name_ar' }); return v; },
   unified_no: (v) => { v = String(v ?? '').trim(); if (v && !/^\d{1,20}$/.test(v)) fail(422, 'invalid', 'الرقم الموحد أرقام فقط', { field: 'unified_no' }); return v || null; },
   license_no: (v) => { v = String(v ?? '').trim(); if (!/^\d{1,20}$/.test(v)) fail(422, 'invalid', 'رقم الترخيص أرقام فقط', { field: 'license_no' }); return v; },
   governorate_id: (v) => intRef(v, 'governorate_id'),
@@ -208,6 +208,7 @@ export async function pagePayload(env) {
   const C = Object.fromEntries(con.results.map((c) => [c.association_id, c]));
   const P = Object.fromEntries(prof.results.map((p) => [p.id, p]));
   const rows = adm.results;
+  for (const a of rows) if (/[<>]/.test(a.name)) a.name = a.name.replace(/[<>]/g, ''); // الاسم يُعرض في كل الصفحات
   // RAW (internal) — 23 columns as in 0.28 (personal columns from association_contacts), then: 23 closed_on, 24 closure_reason, 25 logo url, 26 about
   // personal columns (3, 15-20, 22) stay empty until the contacts decision
   const raw = rows.map((a) => { const c = C[a.id] || {}; return [

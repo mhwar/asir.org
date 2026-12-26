@@ -56,8 +56,8 @@ const BASE = process.env.BASE, PUB = process.env.PUB, ok = (c, m) => { console.l
   ok(rq.status == 'partial' && /نبذة تجريبية/.test(o24.about) && !/example/.test(o24.web || ''), 'اعتُمدت النبذة وحدها ' + JSON.stringify([rq.status, o24]));
 
   // 5) الرسائل: الرد جاهز، والحالة تُحفظ في الخادم
-  await at(p, '/inbox', '#ibT'); ok(/السلام عليكم/.test(await p.inputValue('#ibT')) && !/sender@example/.test(await p.textContent('.ds-msg')), 'رد جاهز، وبيانات المرسل مخفية حتى يُطلب إظهارها');
-  await p.click('[data-irv]'); await p.waitForTimeout(400); ok(/sender@example\.test/.test(await p.textContent('.ds-msg')) && await p.locator('[data-ire]').count() == 1, 'إظهار بيانات التواصل يفتح الرد بالبريد');
+  await at(p, '/inbox', '#ibT'); ok(/السلام عليكم/.test(await p.inputValue('#ibT')) && /sender@example\.test/.test(await p.textContent('.ds-msg')), 'رد جاهز، وبيانات المرسل ظاهرة لمن يملك الرد');
+  ok(await p.locator('[data-ire]').count() == 1, 'والرد يُفتح بالبريد');
   await p.fill('#ibN', 'تم التواصل'); await p.dispatchEvent('#ibN', 'change'); await p.click('[data-ist=done]'); await p.waitForTimeout(700); const M = await jget('/api/messages'), m0 = M.filter((m) => m.status == 'done')[0]; ok(m0 && m0.note == 'تم التواصل', 'إنهاء الرسالة وملاحظتها محفوظان');
 
   // 6) الأخبار: شكل العرض، والصفحات، والإظهار في الرئيسية
