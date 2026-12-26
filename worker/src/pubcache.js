@@ -43,9 +43,13 @@ let page = { tag: null, html: '' };
 export async function visitorHtml(asset) {
   const tag = asset.headers.get('ETag');
   if (tag && page.tag === tag) return page.html;
-  const drop = { text(t) { t.remove(); } };
-  let rw = new HTMLRewriter().on('body', { element(e) { e.prepend(NOJS, { html: true }); } });
-  for (const s of OLD) rw = rw.on(s, drop).on(s + ' *', drop);
+  // قسم الشركاء داخل الرئيسية السابقة لكنه يظهر للزائر، فنصه يبقى (عدا المخصص للمختبر)
+  let part = false;
+  const drop = { text(t) { t.remove(); } }, old = { text(t) { if (!part) t.remove(); } };
+  let rw = new HTMLRewriter().on('body', { element(e) { e.prepend(NOJS, { html: true }); } })
+    .on('#hPartners', { element(e) { part = true; e.onEndTag(() => { part = false; }); } })
+    .on('#hPartners [data-lab]', drop).on('#hPartners [data-lab] *', drop);
+  for (const s of OLD) rw = rw.on(s, old).on(s + ' *', old);
   const html = await rw.transform(asset).text();
   page = { tag, html };
   return html;
